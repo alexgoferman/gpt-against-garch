@@ -13,6 +13,8 @@ metrics.py can score all four models the same way.
 Example:
     python src/chronos_zero_shot.py --period test
     python src/chronos_zero_shot.py --model checkpoints/run-0/checkpoint-final --name chronos_ft
+    # quick checkpoint screening: every 5th validation day (~1/5 of the time)
+    python src/chronos_zero_shot.py --model checkpoints/lr3e-5/run-0/checkpoint-3000 --name ft_lr3e-5_s3000 --period val --every 5
 """
 import argparse, os, time
 import numpy as np
@@ -30,6 +32,14 @@ p.add_argument("--num_samples", type=int, default=100)
 p.add_argument("--batch", type=int, default=None,
                help="series per predict call; default 8 on CPU, 64 on GPU (each series uses ~1.2 GB in float32)")
 p.add_argument("--max_days", type=int, default=None, help="debug: only first N days")
+p.add_argument("--every", type=int, default=1,
+               help="keep every k-th forecast day (e.g. 5 for quick checkpoint screening on val); "
+                    "contexts still use all past days. Final test runs should keep the default 1.")
+p.add_argument("--top_k", type=int, default=1000,
+               help="sample from the k most likely bins. Chronos defaults to 50, which keeps only ~50 bins "
+                    "(~0.7 bp each) and makes the forecast spread ~10x too narrow for daily returns. "
+                    "1000 was chosen on the validation period (results/topk_sweep.csv): "
+                    "CRPS within noise of the best and ~90%% coverage of the 90%% interval; 4096 = no truncation")
 p.add_argument("--seed", type=int, default=0)
 a = p.parse_args()
 
@@ -37,6 +47,8 @@ torch.manual_seed(a.seed)
 df = load_french49(a.table)
 start, end = (VAL_START, VAL_END) if a.period == "val" else (TEST_START, None)
 days = df.loc[start:end].index
+if a.every > 1:
+    days = days[:: a.every]
 if a.max_days:
     days = days[: a.max_days]
 
@@ -67,7 +79,7 @@ for b in range(0, len(jobs), a.batch):
         i = pos[days[k]]
         ctx.append(torch.tensor(values[max(0, i - a.context) : i, j]))   # NaNs are allowed by Chronos
     with torch.no_grad():
-        fc = pipe.predict(ctx, prediction_length=1, num_samples=a.num_samples)  # [B, S, 1]
+        fc = pipe.predict(ctx, prediction_length=1, num_samples=a.num_samples, top_k=a.top_k)  # [B, S, 1]
     fc = fc[..., 0].float().numpy()
     for (k, j), s in zip(chunk, fc):
         out[k, j] = s
@@ -75,7 +87,8 @@ for b in range(0, len(jobs), a.batch):
         print(f"{b + len(chunk)}/{len(jobs)} forecasts, {time.time() - t0:.0f}s", flush=True)
 
 os.makedirs("results/forecasts", exist_ok=True)
-fn = f"results/forecasts/{a.name}_{a.table}_{a.period}.npz"
+suffix = f"_every{a.every}" if a.every > 1 else ""   # keeps subsampled files apart from full runs
+fn = f"results/forecasts/{a.name}_{a.table}_{a.period}{suffix}.npz"
 np.savez_compressed(fn, samples=out, dates=np.array([d.strftime("%Y-%m-%d") for d in days]),
-                    industries=np.array(df.columns))
+                    industries=np.array(df.columns, dtype=str))   # plain strings, loadable without pickle
 print("saved", fn, out.shape)

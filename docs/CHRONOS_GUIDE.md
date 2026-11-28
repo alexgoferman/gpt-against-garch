@@ -18,8 +18,8 @@ A visual overview of the whole pipeline is in [`pipeline_map.html`](pipeline_map
 ### Setup (Jetstream2 A100)
 ```bash
 git clone https://github.com/amazon-science/chronos-forecasting
-cd chronos-forecasting && pip install -e ".[training]" && cd ..   # includes the training script's dependencies
-pip install "gluonts[arrow]" pandas                               # ArrowWriter for prepare_finetune_data.py
+cd chronos-forecasting && pip install -e . && cd ..              # the chronos package (the old [training] extra no longer exists)
+pip install "gluonts[arrow]" typer-config tensorboard pandas      # ArrowWriter, train.py's config loader, loss logging
 pip freeze > requirements.txt                                     # the project PDF asks us to pin versions
 ```
 - The clone gives us `scripts/training/train.py`, the official training script. `pip install chronos-forecasting` alone does not include it.
@@ -79,8 +79,8 @@ Also record (Q7): training steps, batch size (32), total tokens, GPU (A100) and 
 ### 环境（Jetstream2 A100）
 ```bash
 git clone https://github.com/amazon-science/chronos-forecasting
-cd chronos-forecasting && pip install -e ".[training]" && cd ..   # 包含训练脚本需要的依赖
-pip install "gluonts[arrow]" pandas                               # prepare_finetune_data.py 要用 ArrowWriter
+cd chronos-forecasting && pip install -e . && cd ..              # chronos 包本身（官方仓库已经去掉了 [training] 这个可选依赖）
+pip install "gluonts[arrow]" typer-config tensorboard pandas      # ArrowWriter、train.py 读取 yaml 用的 typer-config、记录 loss 用的 tensorboard
 pip freeze > requirements.txt                                     # PDF 要求锁定版本
 ```
 - 克隆仓库是为了拿到官方训练脚本 `scripts/training/train.py`。只装 `pip install chronos-forecasting` 不包含这个脚本。

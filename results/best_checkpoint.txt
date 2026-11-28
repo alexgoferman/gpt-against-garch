@@ -1,0 +1,1 @@
+ft_lr1e-4_s2000 checkpoints/lr1e-4/run-0/checkpoint-2000
