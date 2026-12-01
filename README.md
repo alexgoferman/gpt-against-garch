@@ -38,8 +38,9 @@ This project investigates whether a time-series language model can compete with 
 ## 4. Forecasting Models
 
 ### 4.1 Random Walk
-- Historical volatility estimation
-- Zero-mean predictive distribution
+- Uses the same decimal daily industry returns as Chronos through `load_french49()`, with value- or equal-weighted portfolios.
+- For each date and industry, estimates volatility as the sample standard deviation of the previous 252 trading rows, requiring at least 126 valid returns. The target day's return is excluded.
+- The one-day-ahead predictive distribution is normal with mean zero and the estimated volatility as its standard deviation. `src/random_walk.py` exposes `forecast(table="value")`, which returns date-by-industry tables for both parameters. Slice these tables by forecast period after computing them so the first forecast can use earlier history.
 
 ### 4.2 GARCH(1,1)
 - Student-t innovations
@@ -89,7 +90,7 @@ This project investigates whether a time-series language model can compete with 
 
 | Model | CRPS | 90% Coverage | 95% Coverage | QLIKE |
 |---|---|---|---|---|
-| Random Walk | TBD | TBD | TBD | TBD |
+| Random Walk | 0.008268 | 89.18% | 92.76% | -7.4208 |
 | GARCH(1,1) | TBD | TBD | TBD | TBD |
 | Zero-Shot Chronos | TBD | TBD | TBD | TBD |
 | Fine-Tuned Chronos | TBD | TBD | TBD | TBD |
