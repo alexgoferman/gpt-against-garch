@@ -10,6 +10,7 @@ Examples:
 import argparse, os
 import numpy as np
 import pandas as pd
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "shared"))  # shared/data_utils.py
 from data_utils import load_french49
 
 
