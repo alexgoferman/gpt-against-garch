@@ -2,15 +2,17 @@
 
 [English](#english) · [中文](#中文版)
 
-A visual overview of the whole pipeline is in [`pipeline_map.html`](pipeline_map.html).
+A visual overview of the whole pipeline is in [`docs/architecture.png`](../docs/architecture.png) (also shown in the main README).
 
 <a id="english"></a>
 ## English
 
+**Run every command below from this `chronos/` folder** (`cd chronos`). The data loader lives in `../shared/` and the data in `../data/`; the scripts find both on their own.
+
 ### Files
 | File | Purpose |
 |---|---|
-| `src/data_utils.py` | Reads the output of `preprocess.py` (value- or equal-weighted) and converts % to decimal returns. The split dates (≤2010 / 2011–15 / ≥2016) come from `preprocess.SPLITS`. |
+| `../shared/data_utils.py` | Reads the output of `preprocess.py` (value- or equal-weighted) and converts % to decimal returns. The split dates (≤2010 / 2011–15 / ≥2016) come from `preprocess.SPLITS`. |
 | `src/chronos_zero_shot.py` | Rolling one-day-ahead forecasts. For each day, the model sees only the previous 512 days and draws 100 samples. Pass `--model` to run a fine-tuned checkpoint with the same script. |
 | `src/prepare_finetune_data.py` | Writes the training and validation series as Arrow files, the format the Chronos training script reads. |
 | `configs/chronos-t5-mini-finetune.yaml` | Fine-tuning config. Starts from the pretrained chronos-t5-mini weights. |
@@ -25,7 +27,7 @@ pip freeze > requirements.txt                                     # the project 
 - The clone gives us `scripts/training/train.py`, the official training script. `pip install chronos-forecasting` alone does not include it.
 - To try only the zero-shot model on a laptop, `pip install chronos-forecasting` is enough.
 
-Put the Ken French CSV at `data/raw/49_Industry_Portfolios_Daily.csv` and keep that copy fixed. All scripts load data through `data_utils.load_french49()`, which reads `data/processed/returns_{vw,ew}.csv` produced by `src/preprocess.py` (it runs preprocess automatically if those files are missing). No `--csv` argument is needed.
+Put the Ken French CSV at `<repo>/data/raw/49_Industry_Portfolios_Daily.csv` and keep that copy fixed. All scripts load data through `data_utils.load_french49()`, which reads `<repo>/data/processed/returns_{vw,ew}.csv` produced by `shared/preprocess.py` (it runs preprocess automatically if those files are missing). No `--csv` argument is needed.
 
 ### 1. Zero-shot (do this first, fastest)
 ```bash
@@ -68,10 +70,12 @@ Also record (Q7): training steps, batch size (32), total tokens, GPU (A100) and 
 <a id="中文版"></a>
 ## 中文版
 
+**下面所有命令都在 `chronos/` 文件夹里运行**（先 `cd chronos`）。数据读取代码在 `../shared/`，数据在 `../data/`，脚本会自己找到。
+
 ### 文件
 | 文件 | 作用 |
 |---|---|
-| `src/data_utils.py` | 读取 `preprocess.py` 的输出（市值加权/等权），% 转小数；切分日期 ≤2010 / 2011–15 / ≥2016 来自 `preprocess.SPLITS` |
+| `../shared/data_utils.py` | 读取 `preprocess.py` 的输出（市值加权/等权），% 转小数；切分日期 ≤2010 / 2011–15 / ≥2016 来自 `preprocess.SPLITS` |
 | `src/chronos_zero_shot.py` | 滚动的一天后预测：每天只用此前 512 天作为输入，采样 100 个；换 `--model` 参数即可跑微调后的模型 |
 | `src/prepare_finetune_data.py` | 把训练集和验证集写成 Chronos 训练脚本要求的 Arrow 格式 |
 | `configs/chronos-t5-mini-finetune.yaml` | 微调配置（从 chronos-t5-mini 的预训练权重出发） |
@@ -86,7 +90,7 @@ pip freeze > requirements.txt                                     # PDF 要求�
 - 克隆仓库是为了拿到官方训练脚本 `scripts/training/train.py`。只装 `pip install chronos-forecasting` 不包含这个脚本。
 - 如果只想在自己电脑上试零样本，装 `pip install chronos-forecasting` 就够了。
 
-把 French 的 CSV 放在 `data/raw/49_Industry_Portfolios_Daily.csv`，并固定这份副本。所有脚本都通过 `data_utils.load_french49()` 读取 `src/preprocess.py` 生成的 `data/processed/returns_{vw,ew}.csv`（文件不存在时会自动运行 preprocess），因此不再需要 `--csv` 参数。
+把 French 的 CSV 放在 `<repo>/data/raw/49_Industry_Portfolios_Daily.csv`，并固定这份副本。所有脚本都通过 `data_utils.load_french49()` 读取 `shared/preprocess.py` 生成的 `<repo>/data/processed/returns_{vw,ew}.csv`（文件不存在时会自动运行 preprocess），因此不再需要 `--csv` 参数。
 
 ### 一、Zero-Shot（先做，最快）
 ```bash

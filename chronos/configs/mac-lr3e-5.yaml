@@ -1,10 +1,10 @@
-# Mac (Apple GPU / MPS) fine-tuning run, learning rate 1e-4. Generated from chronos-t5-mini-finetune-mac.yaml.
+# Mac (Apple GPU / MPS) fine-tuning run, learning rate 3e-5. Generated from chronos-t5-mini-finetune-mac.yaml.
 # Run from the project root (paths below are relative to it):
 #   python chronos-forecasting/scripts/training/train.py --config configs/chronos-t5-mini-finetune.yaml
 # Field names follow scripts/training/configs/chronos-t5-mini.yaml in that repo;
 # compare with it once after cloning, in case the version you install renamed anything.
 training_data_paths:
-- "data/processed/french49_value_train.arrow"
+- "../data/processed/french49_value_train.arrow"
 probability:
 - 1.0
 context_length: 512
@@ -14,7 +14,7 @@ max_steps: 5000
 save_steps: 1000
 log_steps: 50
 per_device_train_batch_size: 32
-learning_rate: 1.0e-4
+learning_rate: 3.0e-5
 optim: adamw_torch            # fused AdamW is meant for CUDA
 num_samples: 20
 shuffle_buffer_length: 100000
@@ -23,7 +23,7 @@ model_id: amazon/chronos-t5-mini
 model_type: seq2seq
 random_init: false            # start from the pretrained weights = fine-tuning
 tie_embeddings: true
-output_dir: ./checkpoints/lr1e-4/
+output_dir: ./checkpoints/lr3e-5/
 tf32: false                   # NVIDIA Ampere only
 torch_compile: false          # not reliable on Apple GPU (MPS)
 tokenizer_class: "MeanScaleUniformBins"

@@ -20,6 +20,7 @@ import argparse, os, time
 import numpy as np
 import torch
 from chronos import ChronosPipeline
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "shared"))  # shared/data_utils.py
 from data_utils import load_french49, VAL_START, VAL_END, TEST_START
 
 p = argparse.ArgumentParser()

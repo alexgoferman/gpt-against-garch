@@ -12,7 +12,8 @@ The repository has two parts that share the same data split and the same forecas
 
 | Folder | Contents |
 |---|---|
-| `src/`, `configs/`, `notebooks/`, `results/` | Shared data loader, random walk, Chronos zero-shot and fine-tuning, checkpoint selection |
+| `shared/` | Data preprocessing, shared loader and split, random walk |
+| `chronos/` | Chronos zero-shot and fine-tuning, checkpoint selection (see `chronos/GUIDE.md`) |
 | `P4v4/` | Random walk, GARCH(p,q)-t, public Chronos (exact method), GPT from scratch, evaluation (step 8). See `P4v4/README.md` and `P4v4/BLUEPRINT.md` |
 | `archive/P4v3/` | Earlier Colab version of `P4v4/` with the same code, kept for reference |
 
@@ -34,7 +35,7 @@ The repository has two parts that share the same data split and the same forecas
 
 ### 3.2 Data Preprocessing
 - Missing values (−99.99 / −999) set to NaN
-- `src/preprocess.py` + `src/data_utils.py` (decimal returns) and `P4v4/src/data.py` (percent returns) produce the same splits
+- `shared/preprocess.py` + `shared/data_utils.py` (decimal returns) and `P4v4/src/data.py` (percent returns) produce the same splits
 
 ### 3.3 Data Partitioning
 
@@ -50,11 +51,11 @@ Chronos fine-tuning uses 1970–2010 of the training period.
 
 | Model | Project task | Code | Status |
 |---|---|---|---|
-| Random walk | 4 · floor | `src/random_walk.py`; same spec in `P4v4/src/random_walk.py` | Done, test results below |
+| Random walk | 4 · floor | `shared/random_walk.py`; same spec in `P4v4/src/random_walk.py` | Done, test results below |
 | GARCH(1,1)-t, rolling, monthly refit | 2 · benchmark | to add | **Required, not built yet** |
 | GARCH(p,q)-t, BIC order, fit once | extra | `P4v4/src/garch_order.py`, `garch_model.py` | Done, test forecasts saved |
-| Zero-shot Chronos | 3a · no training | `src/chronos_zero_shot.py` (sampled); final: `P4v4/src/public_chronos.py` (exact) | Sampled run done; exact run next (~6 min) |
-| Fine-tuned Chronos | 3b · trained on returns | `src/prepare_finetune_data.py`, `configs/`; forecasts as for 3a | Trained; sampled run done; exact run next (~6 min) |
+| Zero-shot Chronos | 3a · no training | `chronos/src/chronos_zero_shot.py` (sampled); final: `P4v4/src/public_chronos.py` (exact) | Sampled run done; exact run next (~6 min) |
+| Fine-tuned Chronos | 3b · trained on returns | `chronos/src/prepare_finetune_data.py`, `chronos/configs/`; forecasts as for 3a | Trained; sampled run done; exact run next (~6 min) |
 | GPT from scratch | extra | `P4v4/src/` (tokenizer, train_base, sft, forecast) | Steps 1–2 done; steps 3–7 to redo |
 
 Both Chronos models use the exact method for the final table (see §4.3).
@@ -62,7 +63,7 @@ Both Chronos models use the exact method for the final table (see §4.3).
 ### 4.1 Random Walk
 - Uses the same decimal daily industry returns as Chronos through `load_french49()`, with value- or equal-weighted portfolios.
 - For each date and industry, estimates volatility as the sample standard deviation of the previous 252 trading rows, requiring at least 126 valid returns. The target day's return is excluded.
-- The one-day-ahead predictive distribution is normal with mean zero and the estimated volatility as its standard deviation. `src/random_walk.py` exposes `forecast(table="value")`, which returns date-by-industry tables for both parameters. Slice these tables by forecast period after computing them so the first forecast can use earlier history.
+- The one-day-ahead predictive distribution is normal with mean zero and the estimated volatility as its standard deviation. `shared/random_walk.py` exposes `forecast(table="value")`, which returns date-by-industry tables for both parameters. Slice these tables by forecast period after computing them so the first forecast can use earlier history.
 - `P4v4/src/random_walk.py` implements the same rule (window 252, at least 126 returns) in percent units and writes the shared forecast table.
 
 ### 4.2 GARCH-t
@@ -76,7 +77,7 @@ GARCH(1,1) is the p = q = 1 case of GARCH(p,q): σ²ₜ = ω + α ε²ₜ₋₁ 
 - Context: past 512 days; Chronos's own mean scaling
 - Two ways to turn the model's output into a distribution. Same model and same input; they differ in how the distribution is read out and scored:
 
-| | Sampled (`src/chronos_zero_shot.py`) | Exact (`P4v4/src/public_chronos.py`) |
+| | Sampled (`chronos/src/chronos_zero_shot.py`) | Exact (`P4v4/src/public_chronos.py`) |
 |---|---|---|
 | Predictive distribution | 100 random draws from the next-token probabilities | Probabilities of all 4,096 bins → exact mean, σ and 99 quantiles |
 | Truncation | `top_k = 1000`, chosen on validation | none |
@@ -93,7 +94,7 @@ GARCH(1,1) is the p = q = 1 case of GARCH(p,q): σ²ₜ = ω + α ε²ₜ₋₁ 
 ### 4.4 Fine-Tuned Chronos (task 3b)
 - Start from `chronos-t5-mini` weights; train on 1970–2010 value-weighted returns (Amazon's `train.py`)
 - Learning rates 1e-5 / 3e-5 / 1e-4 × 5,000 steps; checkpoints every 1,000 steps
-- Checkpoint selection on validation CRPS: lr 1e-4, step 2000 (`results/best_checkpoint.txt`)
+- Checkpoint selection on validation CRPS: lr 1e-4, step 2000 (`chronos/results/best_checkpoint.txt`)
 - Validation loss keeps falling with steps (no overfitting)
 - Checkpoint selection was done with sampled CRPS; the top three were within 0.1 bp. It can be re-checked on validation with the exact method (~3 min per checkpoint).
 
@@ -116,10 +117,10 @@ Nothing after 2010 is used to estimate or train. Validation is used only for sel
 ### 5.4 Computational Resources
 - Chronos fine-tuning and forecasts: Apple M4 Max (MPS, float32)
 - GPT: steps 1–2 on Colab T4, step 3 onward on a local GPU (`P4v4/`)
-- Jetstream2 GPU available for reruns (CUDA config `configs/chronos-t5-mini-finetune.yaml`)
+- Jetstream2 GPU available for reruns (CUDA config `chronos/configs/chronos-t5-mini-finetune.yaml`)
 
 ### 5.5 Training Experiments
-- Chronos: `notebooks/chronos_pipeline_steps.ipynb`, `notebooks/chronos_results.ipynb`
+- Chronos: `chronos/notebooks/chronos_pipeline_steps.ipynb`, `chronos/notebooks/chronos_results.ipynb`
 - GPT: `P4v4/notebooks/0_setup` … `8_final`, results in `P4v4/report/`
 
 ## 6. Evaluation Metrics
@@ -161,12 +162,12 @@ Same model and checkpoint, two ways of reading out the distribution (§4.3). The
 
 | Model | Method | Code | CRPS (bp) | 90% Coverage | 95% Coverage | QLIKE |
 |---|---|---|---|---|---|---|
-| Zero-Shot Chronos | sampled, 100 draws, `top_k = 1000` | `src/chronos_zero_shot.py` | 82.02 | 86.8% | – | – |
+| Zero-Shot Chronos | sampled, 100 draws, `top_k = 1000` | `chronos/src/chronos_zero_shot.py` | 82.02 | 86.8% | – | – |
 | Zero-Shot Chronos | exact quantiles | `P4v4/src/public_chronos.py` | TBD | TBD | TBD | TBD |
-| Fine-Tuned Chronos | sampled, 100 draws, `top_k = 1000` | `src/chronos_zero_shot.py --model` | 81.09 | 85.4% | – | – |
+| Fine-Tuned Chronos | sampled, 100 draws, `top_k = 1000` | `chronos/src/chronos_zero_shot.py --model` | 81.09 | 85.4% | – | – |
 | Fine-Tuned Chronos | exact quantiles | `P4v4/src/public_chronos.py` + checkpoint | TBD | TBD | TBD | TBD |
 
-- Sampled: fine-tuned is better in all 11 years and all 49 industries (DM t = 4.57). See `results/test_chronos.csv`.
+- Sampled: fine-tuned is better in all 11 years and all 49 industries (DM t = 4.57). See `chronos/results/test_chronos.csv`.
 - With m = 100 samples, the sample CRPS is biased up by about 0.7 bp, and a perfectly calibrated model covers about 88.2% (not 90%) of outcomes with its 5%–95% sample quantiles. The exact method has neither effect, so the exact rows should be slightly better.
 - Check: the exact and sampled rows of each model should be close. A large gap means one of the two pipelines has a bug.
 
@@ -193,28 +194,29 @@ Same model and checkpoint, two ways of reading out the distribution (§4.3). The
 ```text
 gpt-against-garch/
 ├── README.md
-├── requirements-chronos.txt
-├── configs/                  # Chronos fine-tuning configs (Mac and CUDA)
-├── src/                      # Chronos part
+├── data/                     # raw/ and processed/ (not in git)
+├── shared/                   # used by several parts
 │   ├── preprocess.py         # raw French CSV -> data/processed/returns_{vw,ew}.csv
 │   ├── data_utils.py         # shared loader and split (decimal returns)
-│   ├── random_walk.py        # random-walk baseline (mean 0, 252-day σ)
-│   ├── chronos_zero_shot.py  # rolling sampled forecasts (experiment record)
-│   ├── prepare_finetune_data.py
-│   ├── validation_loss.py
-│   └── score_forecasts.py
-├── notebooks/                # Chronos pipeline and results
-├── results/                  # Chronos result tables (forecasts/ not in git)
-├── docs/                     # architecture.png, CHRONOS_GUIDE.md
-├── data/                     # raw/ and processed/ (not in git)
-├── checkpoints/              # fine-tuned Chronos (not in git)
+│   └── random_walk.py        # random-walk baseline (mean 0, 252-day σ)
+├── chronos/                  # Chronos zero-shot and fine-tuning (run commands from this folder)
+│   ├── GUIDE.md              # how to run, step by step
+│   ├── requirements.txt
+│   ├── configs/              # fine-tuning configs (Mac and CUDA)
+│   ├── src/                  # chronos_zero_shot.py (sampled), prepare_finetune_data.py,
+│   │                         # validation_loss.py, score_forecasts.py
+│   ├── notebooks/            # pipeline steps and results
+│   ├── results/              # result tables (forecasts/ not in git)
+│   ├── checkpoints/          # fine-tuned models (not in git)
+│   └── chronos-forecasting/  # Amazon's training code (not in git)
 ├── P4v4/                     # baselines, public Chronos, GPT from scratch, evaluation (local GPU)
-    ├── README.md, BLUEPRINT.md, config.yaml, requirements.txt
-    ├── src/                  # random_walk, garch_*, public_chronos, tokenizer, tiny_model,
-    │                         # train_base, sft, forecast, forecast_format, metrics, stats_tests, evaluate
-    ├── notebooks/            # 0_setup … 8_final
-    └── report/               # results so far
-└── archive/P4v3/             # earlier Colab version of P4v4
+│   ├── README.md, BLUEPRINT.md, config.yaml, requirements.txt
+│   ├── src/                  # random_walk, garch_*, public_chronos, tokenizer, tiny_model,
+│   │                         # train_base, sft, forecast, forecast_format, metrics, stats_tests, evaluate
+│   ├── notebooks/            # 0_setup … 8_final
+│   └── report/               # results so far
+├── docs/                     # architecture.png / .svg
+└── archive/                  # P4v3/ (earlier Colab version of P4v4), old status page
 ```
 
 `archive/P4v3/` is the earlier Colab version of `P4v4/` (same `src/`), kept for reference.
@@ -222,17 +224,18 @@ gpt-against-garch/
 ## 12. Installation and Reproducibility
 
 ### 12.1 Environment Setup
-- Chronos part: Python ≥ 3.11, `pip install -r requirements-chronos.txt` (see `docs/CHRONOS_GUIDE.md`)
+- Chronos part: Python ≥ 3.11, `pip install -r chronos/requirements.txt` (see `chronos/GUIDE.md`)
 - P4v4: `pip install -r P4v4/requirements.txt` (local GPU instructions in `P4v4/README.md`)
 
 ### 12.2 Data Preparation
 ```bash
-python src/preprocess.py
-python src/prepare_finetune_data.py --start 1970-01-01   # Chronos fine-tuning data
+python shared/preprocess.py
+cd chronos && python src/prepare_finetune_data.py --start 1970-01-01   # Chronos fine-tuning data
 ```
 
 ### 12.3 Model Training
 ```bash
+cd chronos
 python chronos-forecasting/scripts/training/train.py --config configs/chronos-t5-mini-finetune.yaml
 ```
 GPT: run `P4v4/notebooks/` in order.
