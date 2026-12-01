@@ -1,0 +1,96 @@
+# P4v3 settings. Each step's choices are saved to outputs/choices.json and read by later steps.
+
+paths:
+  data_csv: dataset/49_Industry_Portfolios_daily_CSV/49_Industry_Portfolios_Daily.csv
+  out_dir: outputs
+
+data:                           # 1a
+  block: "Average Value Weighted Returns -- Daily"
+  train_end: "2010-12-31"       # nothing after this is used to estimate or train anything
+  val_start: "2011-01-01"
+  val_end: "2015-12-31"
+  test_start: "2016-01-01"
+  series: all
+
+tokenizer:                      # 1b
+  vocab_size: 1024              # all tokens: 2 + n_vol special + bins; step 3 picks from vocab_sizes
+  limit: 15.0                   # bins span +-limit x industry scale
+  dequantize: 0.01              # returns are rounded to 0.01%: add U(-0.005, 0.005) before tokenizing (0 = off)
+  dequantize_seed: 0
+  n_vol: 8                      # volatility levels (the worked step in 7b)
+  vol_days: 5
+
+model:                          # 1c (width and blocks are chosen in step 4)
+  context: 512
+  dropout: 0.1
+
+train:                          # 5, also used by every run in 2 and 3
+  batch: 64
+  warmup: 200
+  schedule: cosine              # cosine | wsd
+  betas: [0.9, 0.95]
+  weight_decay: 0.1
+  every: 250                    # validation check every this many steps
+  stop: gap                     # gap: stop where validation is `gap` above training | patience: classic early stopping
+  gap: 0.12                     # validation flat, training still falling: (val - train) / reference >= 12%
+  gap_reference: train          # train | val
+  extra: 0.5                    # keep training 50% more steps after the gap point, to show it in the plot
+  select: lowest_val            # best.pt = the lowest-validation checkpoint (lowest_val) or the gap one (gap); run 2 step 2 showed the 12% point is past the validation minimum
+  patience: 6                   # used only with stop: patience
+  min_delta: 0.001
+  min_observed: 0.5
+  seed: 19
+
+step_sizes:                     # 2
+  peaks: [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2]   # 1e-2 added: run 1's small-model best sat at 3e-3, the edge
+  sizes: [{width: 64, blocks: 1}, {width: 256, blocks: 4}]
+  steps: 6000                   # cap; each run stops 50% after its gap point
+  close: 0                      # lowest validation wins (run 2: all peaks within 0.008 for the large model)
+
+scaling:                        # 3
+  vocab_sizes: [256, 1024, 4096]
+  vocab_probe: {width: 128, blocks: 2}
+  vocab_steps: 4000
+  sizes: [{width: 32, blocks: 1}, {width: 64, blocks: 1}, {width: 128, blocks: 2}, {width: 256, blocks: 4}, {width: 384, blocks: 6}]
+  data_fracs: [0.125, 0.25, 0.5, 1.0]
+  max_steps: 8000
+
+architecture:                   # 4
+  target_N: auto                # auto = best_size from our fitted constants, or a number
+  shape: 64                     # width / blocks
+
+base:                           # 5
+  max_steps: 20000
+
+sft:                            # 7
+  first_day: "1991-01-01"       # answer days 1991-2010 for training
+  peak: 1.0e-4                  # 10x below typical pretraining peaks (class used 100x for a 0.5B model)
+  warmup: 50
+  epochs: 1                     # one pass, as in class
+  batch: 64
+  every: 250
+  val_stride: 5                 # held-out: every 5th day of 2011-15
+
+forecast:
+  batch: 64                     # contexts per forward pass; attention memory grows with batch x 512^2 (fits a 15 GB T4)
+  public_models: [tiny, mini]   # amazon/chronos-t5-{size}, zero-shot ("someone else's pretrained model")
+  public_top_k: 0
+
+random_walk:
+  window: 252
+
+garch:
+  p_values: [1, 2, 3, 4, 5, 6, 7]
+  q_values: [1, 2, 3, 4, 5, 6, 7]
+  criterion: bic
+  dist: t
+  mean: Constant
+  n_jobs: -1
+
+vol_clustering:
+  max_lag: 50
+
+evaluation:
+  split: test
+  plot_series: ALL
+  plot_end: "2020-12-31"
