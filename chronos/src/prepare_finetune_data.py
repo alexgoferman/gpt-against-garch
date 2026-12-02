@@ -8,7 +8,7 @@ Example:
 import argparse, os
 import numpy as np
 from gluonts.dataset.arrow import ArrowWriter
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "shared"))  # shared/data_utils.py
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "data"))  # data/data_utils.py
 from data_utils import load_french49, TRAIN_END, VAL_START, VAL_END
 from preprocess import OUT   # <repo>/data/processed
 

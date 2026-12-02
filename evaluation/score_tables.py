@@ -1,12 +1,13 @@
-"""Score forecast tables (P4v4 format) with the shared rules in P4v4/src/metrics.py and stats_tests.py.
+"""Score forecast tables (shared parquet format) of any model with the shared rules in src/metrics.py and stats_tests.py.
 
 Every model is scored on the same (date, industry) set, in percent returns. The random walk is
-rebuilt here with P4v4/src/random_walk.py (252-day window, at least 126 returns), so it uses the
+rebuilt here with src/random_walk.py (252-day window, at least 126 returns), so it uses the
 same rule as the other rows.
 
-Example:
-    python src/score_tables.py results/forecasts/chronos_mini_public_value_test.parquet \
-        results/forecasts/chronos_ft_value_test.parquet --out results/test_scores.csv
+Example (from the repository root):
+    python evaluation/score_tables.py chronos/results/forecasts/chronos_mini_public_value_test.parquet \
+        chronos/results/forecasts/chronos_ft_value_test.parquet outputs/forecasts/test/garch.parquet \
+        --out chronos/results/test_scores.csv
 """
 import argparse
 import sys
@@ -14,10 +15,10 @@ from pathlib import Path
 
 import pandas as pd
 
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "shared"))  # shared/data_utils.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))   # data/data_utils.py
 from data_utils import TEST_START, VAL_END, VAL_START, load_french49
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "P4v4"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rw_garch_gpt_pipeline"))   # its src/ as package "src"
 from src import metrics, random_walk, stats_tests   # noqa: E402
 
 p = argparse.ArgumentParser()
