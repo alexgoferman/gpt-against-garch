@@ -32,13 +32,13 @@ Chronos fine-tuning uses 1970–2010 of the training period.
 
 ## 4. Forecasting Models
 
-| Model | Project task | Code | Status |
+| Model | Role | Code | Status |
 |---|---|---|---|
-| Random walk | 4 · floor | `baselines/random_walk.py` | Done |
-| GARCH(1,1)-t, rolling window, monthly refit | 2 · benchmark | `baselines/` (to add) | **Required, not built yet** |
+| Random walk | floor | `baselines/random_walk.py` | Done |
+| GARCH(1,1)-t, rolling window, monthly refit | benchmark | `baselines/` (to add) | **Required, not built yet** |
 | GARCH(p,q)-t, BIC order, fit once | extra | `rw_garch_gpt_pipeline/src/garch_*.py` | Done |
-| Zero-shot Chronos | 3a · no training | `chronos/src/chronos_exact.py` | Ready to run |
-| Fine-tuned Chronos | 3b · trained on returns | `chronos/` (training), `chronos/src/chronos_exact.py --model` | Trained; ready to run |
+| Zero-shot Chronos | no training | `chronos/src/chronos_exact.py` | Ready to run |
+| Fine-tuned Chronos | trained on returns | `chronos/` (training), `chronos/src/chronos_exact.py --model` | Trained; ready to run |
 | GPT from scratch | extra | `rw_garch_gpt_pipeline/` | Steps 1–2 done; 3–7 to redo |
 
 ### 4.1 Random Walk
