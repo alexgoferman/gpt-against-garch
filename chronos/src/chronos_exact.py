@@ -23,10 +23,10 @@ import numpy as np
 import torch
 from chronos import ChronosPipeline
 
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "shared"))  # shared/data_utils.py
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "data"))  # data/data_utils.py
 from data_utils import TEST_START, VAL_END, VAL_START, load_french49
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "P4v4"))   # P4v4/src as package "src"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "rw_garch_gpt_pipeline"))   # its src/ as package "src"
 from src.forecast import contexts, exact_summary, target_rows          # noqa: E402
 from src.forecast_format import make_table                             # noqa: E402
 

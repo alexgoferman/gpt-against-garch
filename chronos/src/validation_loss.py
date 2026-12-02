@@ -23,7 +23,7 @@ import pandas as pd
 import torch
 import torch.nn.functional as F
 from chronos import ChronosPipeline
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "shared"))  # shared/data_utils.py
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "data"))  # data/data_utils.py
 from data_utils import load_french49, VAL_START, VAL_END, TRAIN_END
 
 p = argparse.ArgumentParser()

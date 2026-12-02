@@ -1,0 +1,31 @@
+# One environment for the whole project (Python 3.11+).
+#
+# Install torch first, matching your machine (https://pytorch.org/get-started/locally/):
+#   NVIDIA GPU: the CUDA build for your driver.  Mac / CPU: plain `pip install torch`.
+# torch is not listed here so that pip does not replace a CUDA build with the CPU one.
+# Tested with torch 2.15.0.
+#
+# Then: pip install -r requirements.txt
+
+# --- shared: data, forecasts, scoring ---
+numpy==2.4.6
+pandas==2.3.3            # must stay < 3: gluonts (Chronos fine-tuning) requires pandas < 3
+scipy==1.17.1
+pyarrow==26.0.1
+pyyaml==6.0.4
+matplotlib==3.11.2
+ipykernel==7.4.0
+
+# --- Chronos (zero-shot, exact quantiles, fine-tuning) ---
+chronos-forecasting==2.3.2
+transformers==5.24.1
+accelerate==1.16.0
+gluonts==0.17.0          # Arrow training files (chronos/src/prepare_finetune_data.py)
+typer==0.29.2            # Amazon's training script
+typer-config==1.5.1
+tensorboard==2.21.0
+
+# --- GARCH and volatility tests (src/garch_*.py, src/vol_clustering.py) ---
+arch==8.0.0
+statsmodels==0.14.6
+joblib==1.6.0
