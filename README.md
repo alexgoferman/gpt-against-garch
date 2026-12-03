@@ -54,8 +54,8 @@ GARCH(1,1) is the p = q = 1 case of GARCH(p,q): σ²ₜ = ω + α ε²ₜ₋₁ 
 - Model: `amazon/chronos-t5-mini` (20M parameters); `chronos-t5-tiny` (8M) as an extra. Context: past 512 days, Chronos's own mean scaling.
 - **Forecasts:** from the next-token probabilities of all 4,096 bins, the exact mean, σ and 99 quantiles (no sampling, no top-k cutoff). `chronos/src/chronos_exact.py` runs the public models and the fine-tuned checkpoint (`--model`). It is the same method as `rw_garch_gpt_pipeline/src/public_chronos.py` (notebook 6); the two give identical output.
 - **Fine-tuning (on Jetstream2):** start from the `chronos-t5-mini` weights; train on 1970–2010 value-weighted returns with Amazon's `train.py`; learning rates 1e-5 / 3e-5 / 1e-4 × 5,000 steps, a checkpoint every 1,000 steps. Validation loss keeps falling (no overfitting; `chronos/results/loss_by_checkpoint_jetstream2.csv`).
-- **Checkpoint selection:** exact-method CRPS on the full validation period for all 15 checkpoints (`val_exact_jetstream2.csv`). Chosen: lr 1e-4, step 4000 (69.85 bp; zero-shot 70.88 bp). The top seven are within 0.22 bp, so the exact step matters little; lr 1e-4 is best throughout. An earlier training run on an M4 Max also picked lr 1e-4 (step 2000) and scored 80.63 bp on the test period.
-- **Sampling, earlier experiments:** the first Mac runs used 100 sampled draws per forecast (`chronos/src/chronos_zero_shot.py`). Chronos's default `top_k = 50` made those forecasts about 10× too narrow (90% intervals covered 16–27%); `top_k = 1000` fixed it. The exact method needs no `top_k` and has no sampling error.
+- **Checkpoint selection:** exact-method CRPS on the full validation period for all 15 checkpoints (`val_exact_jetstream2.csv`). Chosen: lr 1e-4, step 4000 (69.85 bp; zero-shot 70.88 bp). The top seven are within 0.22 bp, so the exact step matters little; lr 1e-4 is best throughout. An earlier development run also picked lr 1e-4 (step 2000; 80.63 bp on the test period).
+- **Sampling, development runs:** the development runs used 100 sampled draws per forecast (`chronos/src/chronos_zero_shot.py`). Chronos's default `top_k = 50` made those forecasts about 10× too narrow (90% intervals covered 16–27%); `top_k = 1000` fixed it. The exact method needs no `top_k` and has no sampling error. Development results: `chronos/notebooks/chronos_results.ipynb` (sections 1–6) and `chronos/results/`.
 
 Steps and commands: `guides_and_architecture/chronos_guide.md`.
 
@@ -97,7 +97,6 @@ Run by `rw_garch_gpt_pipeline/notebooks/8_final`, or `evaluation/score_tables.py
 
 - Diebold–Mariano on CRPS (negative = first model better): zero-shot vs random walk −4.70, fine-tuned vs random walk −6.22, fine-tuned vs zero-shot −5.97, tiny vs mini +4.63; all significant at 1%. On QLIKE the same comparisons give −2.73, −3.02 and −3.36 (tiny vs mini not significant).
 - Directional hit rate: 50.9–52.3% for the three Chronos models.
-- The public models give the same numbers on an Apple M4 Max (float32, `test_exact_preview.csv`) within 0.003 bp.
 
 Earlier results with other scoring rules, kept for reference: random walk (earlier scoring, decimal returns) CRPS 82.68 bp, 90% / 95% coverage 89.18% / 92.76%; Chronos with 100 sampled draws (`chronos/results/test_chronos.csv`), zero-shot 82.02 bp, fine-tuned 81.09 bp, fine-tuned better in all 11 years and all 49 industries (DM t = 4.57).
 
