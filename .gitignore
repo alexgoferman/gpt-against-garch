@@ -10,3 +10,4 @@ chronos/chronos-forecasting/
 chronos/results/forecasts/
 outputs/
 dataset/
+chronos/checkpoints_jetstream2/
