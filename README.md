@@ -53,8 +53,9 @@ GARCH(1,1) is the p = q = 1 case of GARCH(p,q): σ²ₜ = ω + α ε²ₜ₋₁ 
 ### 4.3 Chronos (zero-shot and fine-tuned)
 - Model: `amazon/chronos-t5-mini` (20M parameters); `chronos-t5-tiny` (8M) as an extra. Context: past 512 days, Chronos's own mean scaling.
 - **Forecasts:** from the next-token probabilities of all 4,096 bins, the exact mean, σ and 99 quantiles (no sampling, no top-k cutoff). `chronos/src/chronos_exact.py` runs the public models and the fine-tuned checkpoint (`--model`). It is the same method as `rw_garch_gpt_pipeline/src/public_chronos.py` (notebook 6); the two give identical output.
-- **Fine-tuning:** start from the `chronos-t5-mini` weights; train on 1970–2010 value-weighted returns with Amazon's `train.py`; learning rates 1e-5 / 3e-5 / 1e-4 × 5,000 steps. Validation loss keeps falling (no overfitting). Chosen checkpoint: lr 1e-4, step 2000 (`chronos/results/best_checkpoint.txt`), by validation CRPS; the top three were within 0.1 bp.
-- **Sampling, earlier experiments:** checkpoint selection used 100 sampled draws per forecast (`chronos/src/chronos_zero_shot.py`). Chronos's default `top_k = 50` made those forecasts about 10× too narrow (90% intervals covered 16–27%); `top_k = 1000` fixed it. The exact method needs no `top_k` and has no sampling error.
+- **Fine-tuning (on Jetstream2):** start from the `chronos-t5-mini` weights; train on 1970–2010 value-weighted returns with Amazon's `train.py`; learning rates 1e-5 / 3e-5 / 1e-4 × 5,000 steps, a checkpoint every 1,000 steps. Validation loss keeps falling (no overfitting; `chronos/results/loss_by_checkpoint_jetstream2.csv`).
+- **Checkpoint selection:** exact-method CRPS on the full validation period for all 15 checkpoints (`val_exact_jetstream2.csv`). Chosen: lr 1e-4, step 4000 (69.85 bp; zero-shot 70.88 bp). The top seven are within 0.22 bp, so the exact step matters little; lr 1e-4 is best throughout. An earlier training run on an M4 Max also picked lr 1e-4 (step 2000) and scored 80.63 bp on the test period.
+- **Sampling, earlier experiments:** the first Mac runs used 100 sampled draws per forecast (`chronos/src/chronos_zero_shot.py`). Chronos's default `top_k = 50` made those forecasts about 10× too narrow (90% intervals covered 16–27%); `top_k = 1000` fixed it. The exact method needs no `top_k` and has no sampling error.
 
 Steps and commands: `guides_and_architecture/chronos_guide.md`.
 
@@ -87,16 +88,16 @@ Run by `rw_garch_gpt_pipeline/notebooks/8_final`, or `evaluation/score_tables.py
 | Random walk | 82.63 | 90.5% | 93.9% | 1.790 |
 | GARCH(1,1)-t | TBD | TBD | TBD | TBD |
 | Zero-shot Chronos (mini) | 81.57 | 89.8% | 94.3% | 1.621 |
-| Fine-tuned Chronos | **80.63** | 88.7% | 94.1% | **1.574** |
+| Fine-tuned Chronos | **80.50** | 88.8% | 93.9% | **1.576** |
 | GARCH(p,q)-t (extra) | TBD | TBD | TBD | TBD |
 | Zero-shot Chronos (tiny, extra) | 81.88 | 91.1% | 95.2% | 1.625 |
 | GPT from scratch (extra) | TBD | TBD | TBD | TBD |
 
-132,349 forecasts (2,701 days × 49 industries); percent returns, so QLIKE is in percent² units; lower CRPS and QLIKE are better. Run on the class A100 (`chronos/run_jetstream2.sh`), scored with `evaluation/score_tables.py`: `chronos/results/test_exact_jetstream2.csv`, DM tests in `test_exact_jetstream2_dm.csv`, environment in `environment_jetstream2.txt`.
+132,349 forecasts (2,701 days × 49 industries); percent returns, so QLIKE is in percent² units; lower CRPS and QLIKE are better. Trained, selected and run on the class A100 (`chronos/run_jetstream2_train.sh`), scored with `evaluation/score_tables.py`: `chronos/results/test_final_jetstream2.csv`, DM tests in `test_final_jetstream2_dm.csv`, environment in `environment_jetstream2.txt`.
 
-- Diebold–Mariano on CRPS (negative = first model better): zero-shot vs random walk −4.70, fine-tuned vs random walk −6.78, fine-tuned vs zero-shot −6.92, tiny vs mini +4.63; all significant at 1%. On QLIKE the same comparisons give −2.73, −3.08 and −3.95 (tiny vs mini not significant).
+- Diebold–Mariano on CRPS (negative = first model better): zero-shot vs random walk −4.70, fine-tuned vs random walk −6.22, fine-tuned vs zero-shot −5.97, tiny vs mini +4.63; all significant at 1%. On QLIKE the same comparisons give −2.73, −3.02 and −3.36 (tiny vs mini not significant).
 - Directional hit rate: 50.9–52.3% for the three Chronos models.
-- A local run on an Apple M4 Max (float32, `test_exact_preview.csv`) gives the same numbers within 0.003 bp.
+- The public models give the same numbers on an Apple M4 Max (float32, `test_exact_preview.csv`) within 0.003 bp.
 
 Earlier results with other scoring rules, kept for reference: random walk (earlier scoring, decimal returns) CRPS 82.68 bp, 90% / 95% coverage 89.18% / 92.76%; Chronos with 100 sampled draws (`chronos/results/test_chronos.csv`), zero-shot 82.02 bp, fine-tuned 81.09 bp, fine-tuned better in all 11 years and all 49 industries (DM t = 4.57).
 
@@ -121,25 +122,23 @@ Earlier results with other scoring rules, kept for reference: random walk (earli
 
 The class GPU (A100, 10 GB) is turned on and off at the class portal; see the class GPU guide for signing in and the SSH login. All teammates share one account, so each works in their own folder (for example `~/ziqi-gpt-against-garch`). PyTorch and Transformers are preinstalled in the shared `~/env`; do not reinstall torch or change `~/env`.
 
-**Chronos (one script).** Upload the files that are not in git (the fixed data copy and the fine-tuned checkpoint), clone the repository on the machine, then:
+**Chronos (one script).** Clone the repository on the machine, upload the fixed data copy to `data/raw/49_Industry_Portfolios_Daily.csv` (not in git), then:
 ```bash
 tmux new -s yourname
-bash chronos/run_jetstream2.sh 2>&1 | tee run.log
+bash chronos/run_jetstream2_train.sh 2>&1 | tee run_train.log
 ```
-The script makes a project `.venv` that reuses torch from `~/env` and installs `requirements.txt` into the `.venv` only, records the environment, prepares the data, runs zero-shot mini, tiny and the fine-tuned checkpoint, and scores them (~7 min).
+It sets up a project `.venv` that reuses torch from `~/env` and installs `requirements.txt` into the `.venv` only (`chronos/jetstream2_env.sh`), records the environment, fine-tunes the three learning rates, records the loss, picks the checkpoint on the validation period, forecasts the test period with zero-shot mini, tiny and the chosen checkpoint, and scores them. About 35 minutes (~10 credits); a rerun skips finished training and forecasts. `chronos/run_jetstream2.sh` only forecasts and scores, for an existing checkpoint.
 
 **Full run order**
 ```bash
 python data/preprocess.py                                          # 1. data
 # 2. random walk + GARCH(p,q): rw_garch_gpt_pipeline/notebooks/1_data
 # 3. GARCH(1,1)-t monthly refit: baselines/ (in progress)
-bash chronos/run_jetstream2.sh                                     # 4. Chronos
+bash chronos/run_jetstream2_train.sh                               # 4. Chronos
 # 5. GPT: rw_garch_gpt_pipeline/notebooks/2_step_sizes … 7_sft_and_cot
 # 6. all models together: rw_garch_gpt_pipeline/notebooks/8_final, or
 python evaluation/score_tables.py chronos/results/forecasts/*_value_test.parquet rw_garch_gpt_pipeline/outputs/forecasts/test/*.parquet --out evaluation/test_scores.csv
 ```
-To retrain Chronos instead of uploading the checkpoint: clone `https://github.com/amazon-science/chronos-forecasting` into `chronos/chronos-forecasting/`, then from `chronos/` run `python src/prepare_finetune_data.py --start 1970-01-01` and `python chronos-forecasting/scripts/training/train.py --config configs/chronos-t5-mini-finetune.yaml`.
-
 Before leaving, check `tmux ls` and `nvidia-smi` for teammates' runs, then turn the machine off at the portal (1 hour = 16 credits).
 
 ## 11. Repository Structure
@@ -151,7 +150,7 @@ gpt-against-garch/
 ├── data/                      # preprocess.py, data_utils.py (loader and split); raw/, processed/ not in git
 ├── baselines/                 # random_walk.py; GARCH(1,1) to add
 ├── chronos/                   # Chronos (run commands from this folder)
-│   ├── run_jetstream2.sh      # final Chronos runs on the class GPU
+│   ├── run_jetstream2_train.sh  # full Chronos pipeline on the class GPU (train, select, forecast, score)
 │   ├── src/                   # chronos_exact.py (final forecasts), prepare_finetune_data.py,
 │   │                          # validation_loss.py, chronos_zero_shot.py and score_forecasts.py (sampled)
 │   ├── configs/               # fine-tuning configs

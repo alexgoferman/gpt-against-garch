@@ -1,0 +1,13 @@
+model,vs,metric,DM_stat,p_value
+chronos_mini_public,rw,CRPS,-4.702261284284095,2.5729595062342703e-06
+chronos_mini_public,rw,QLIKE,-2.7286662393633576,0.006359102921002899
+chronos_tiny_public,rw,CRPS,-3.429892049807628,0.000603821424500537
+chronos_tiny_public,rw,QLIKE,-2.628634059136819,0.008572855778242293
+chronos_ft_jetstream2,rw,CRPS,-6.217199768771606,5.061052664366608e-10
+chronos_ft_jetstream2,rw,QLIKE,-3.019071831387187,0.0025355040734378487
+chronos_tiny_public,chronos_mini_public,CRPS,4.62579604453327,3.731623729660323e-06
+chronos_tiny_public,chronos_mini_public,QLIKE,0.7267996140578378,0.46734871954744694
+chronos_ft_jetstream2,chronos_mini_public,CRPS,-5.970380001256487,2.3670162489526855e-09
+chronos_ft_jetstream2,chronos_mini_public,QLIKE,-3.3633553167643853,0.000770011867412744
+chronos_ft_jetstream2,chronos_tiny_public,CRPS,-7.004951066096896,2.4707217261530542e-12
+chronos_ft_jetstream2,chronos_tiny_public,QLIKE,-4.214060271193248,2.5082030550274985e-05
