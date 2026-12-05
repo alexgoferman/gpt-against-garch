@@ -86,6 +86,7 @@ garch:
   dist: t
   mean: Constant
   n_jobs: -1
+  simple_order: [1, 1]          # 1d: the plain GARCH(1,1)-t, same order for every industry, compared with all models
 
 vol_clustering:
   max_lag: 50
