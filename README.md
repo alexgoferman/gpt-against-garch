@@ -101,19 +101,58 @@ Run by `rw_garch_gpt_pipeline/notebooks/8_final`, or `evaluation/score_tables.py
 Earlier results with other scoring rules, kept for reference: random walk (earlier scoring, decimal returns) CRPS 82.68 bp, 90% / 95% coverage 89.18% / 92.76%; Chronos with 100 sampled draws (`chronos/results/test_chronos.csv`), zero-shot 82.02 bp, fine-tuned 81.09 bp, fine-tuned better in all 11 years and all 49 industries (DM t = 4.57).
 
 ### 7.2 Value-Weighted vs. Equal-Weighted Returns
+Not run yet: every model on the equal-weighted portfolios (`--table equal`).
+
+Sections 7.3–7.6 come from `evaluation/results_analysis.ipynb`, which scores every forecast table it finds with the shared rules. **7.3–7.5 are a preview**: random walk, zero-shot Chronos (mini, tiny) and the development fine-tuned run; GARCH, the GPT and the final fine-tuned run are added by rerunning the notebook once their forecast files are in place.
+
 ### 7.3 Industry-Level Performance
+- Fine-tuned Chronos beats the random walk in all 49 industries, by 1.2 bp (Food) to 4.7 bp (FabPr); the gain is largest for Fin, Chips and FabPr.
+- Zero-shot mini also beats the random walk in all 49; zero-shot tiny loses in four (Steel, Toys, Mines, Coal).
+- To add: the comparison with GARCH(1,1) by industry.
+
 ### 7.4 Performance Across Volatility Regimes
+Days are sorted into terciles by the previous 21 days' market volatility (mean |r| across industries).
+
+| CRPS (bp) | Calm | Normal | Turbulent |
+|---|---|---|---|
+| Random walk | 59.13 | 76.91 | 111.88 |
+| Zero-shot Chronos | 58.63 | 75.78 | 110.32 |
+| Fine-tuned Chronos | 58.04 | 75.02 | 108.85 |
+
+- The gain over the random walk grows with volatility: 1.1 bp in calm periods, 3.0 bp in turbulent ones. By year it is largest in 2020 (143.1 → 134.1 bp) and near zero in 2022 (109.4 → 109.0 bp).
+- To add: the same split for GARCH(1,1) and the GPT.
+
 ### 7.5 Volatility Forecasting Through 2020
+- Predicted σ follows realized volatility: correlation between σ and |r| is 0.31 for the random walk, 0.44 for zero-shot and 0.48 for fine-tuned Chronos.
+- Fine-tuned Chronos gets the level right on average (mean σ equals mean |r|·√(π/2)); the random walk is 9% too high.
+- In March 2020 Chronos reacts within days but peaks near 5% against about 7% realized; the random walk's 252-day window rises slowly and stays high through the rest of 2020.
+- Figure: `evaluation/results_analysis.ipynb`, section 7.5. To add: GARCH(1,1).
+
 ### 7.6 Directional Predictability
+Returns are almost uncorrelated from one day to the next, while their size is strongly persistent:
+
+| Mean autocorrelation over 49 industries | r, lag 1 | r, lag 5 | \|r\|, lag 1 | \|r\|, lag 5 |
+|---|---|---|---|---|
+| Train ≤2010 | 0.038 | 0.006 | 0.317 | 0.266 |
+| Test 2016+ | −0.052 | 0.025 | 0.266 | 0.230 |
+
+- The sign of the lag-1 autocorrelation even flips between periods, so there is no stable pattern in direction to learn.
+- 52.95% of test returns are positive, so always saying "up" is right 52.95% of the time. No model beats this: fine-tuned Chronos 52.3%, zero-shot 51.0%, tiny 50.9%. Fine-tuned Chronos mostly calls "up", which is where its hit rate comes from.
+- The same models that fail on direction gain on volatility (7.5), as the project expected.
+
 ### 7.7 Statistical Significance
+Diebold–Mariano tests for Chronos are in 7.1. To add: each model against GARCH(1,1) with the monthly rolling refit.
 
 ## 8. Discussion
 
-- Interpretation of experimental results
-- Strengths and weaknesses of each model
-- Benefits of financial fine-tuning
-- Training data limitations
-- Potential sources of bias
+*Draft. GARCH and GPT numbers are preliminary (rolling-refit run on the `p4v4` branch) until they are merged and scored with the other models.*
+
+- **Where Chronos matches GARCH.** Fine-tuned Chronos reaches 80.50 bp CRPS against 80.60 bp for GARCH(1,1) refit monthly, and has a lower QLIKE (1.576 against 1.590). Whether this 0.10 bp gap is real needs the Diebold–Mariano test against GARCH(1,1) (7.7).
+- **Where it loses.** Zero-shot Chronos is clearly worse than GARCH(1,1) (81.57 bp; DM +4.65 against the fixed-parameter GARCH(1,1)). Without training on returns, a general time-series model does not reach the classical benchmark. Fine-tuned Chronos's 90% intervals are slightly narrow (88.8% coverage).
+- **Why direction is not predictable.** Day-to-day returns carry almost no autocorrelation, and its sign changes between periods (7.6); the volatility of returns is persistent. Every model improves on the random walk through σ, not through the mean.
+- **What fine-tuning adds.** About 1 bp of CRPS (1.3%) over zero-shot, significant (DM −5.97), better in all 49 industries and largest in turbulent periods; model size helps too (mini beats tiny).
+- **Limits.** Each industry is forecast from its own past only; the test period includes one extreme episode (2020) that carries much of the gain; only value-weighted portfolios are scored so far.
+- **Avoiding bias.** Learning rate, checkpoint and every other choice were made on the validation period (2011–2015); the test period was scored once per final model.
 
 ## 9. Conclusion and Future Work
 
