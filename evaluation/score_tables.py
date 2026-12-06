@@ -37,7 +37,9 @@ if not a.no_rw:
     fcs["rw"] = random_walk.forecast(df, {"random_walk": {"window": 252}}, lo, hi)
 for f in a.files:
     name = Path(f).stem.replace(f"_{a.table}_{a.period}", "")
-    fcs[name] = pd.read_parquet(f)
+    fc = pd.read_parquet(f)
+    # tables written by other pandas versions may store dates as datetime64[us]; align to [ns]
+    fcs[name] = fc.set_axis(fc.index.set_levels(fc.index.levels[0].astype("datetime64[ns]"), level=0))
 
 y = df.loc[lo:hi].stack().dropna().rename_axis(["date", "series"])
 idx = y.index
