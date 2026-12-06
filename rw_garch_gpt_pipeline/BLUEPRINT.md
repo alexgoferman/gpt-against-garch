@@ -13,7 +13,7 @@ Every part is taken from the class folder `neellm/` and rewritten for daily retu
 | 1e Rolling GARCH(1,1) | `1e_garch11_rolling` | (added, the brief's benchmark) | GARCH(1,1)-t refit each test month on the 2,520 returns before it (`garch.rolling.window`), sigma filtered daily with fixed params; test-period fits slide into 2011+ but only see past days. Main Diebold–Mariano reference in 6b and 8_final | `garch_rolling`, `evaluate` |
 | 1f Rolling GARCH(p,q) | `1f_garch_pq_rolling` | (added) | Same monthly refit as 1e, but each industry keeps its BIC order from `1_data` (≤2010) | `garch_rolling.forecast(..., orders)`, `evaluate` |
 | 1g Rolling GARCH(1,q) | `1g_garch_q_rolling` | (added) | Each month GARCH(1,1)…(1,7)-t on the same window, lowest BIC kept (`garch.rolling.search`). Validation 2011–15 scores 1e, 1f and this; the lower QLIKE of 1f and 1g becomes `garch_pq` in `choices.json`, used in 6b and 8_final | `garch_rolling.forecast(..., "search")`, `evaluate` |
-| 2 Step sizes | `2_step_sizes` | `step_sizes.ipynb`, notes Part 1 | `cosine` / `wsd`; sweep peaks {1e-4, 3e-4, 1e-3, 3e-3} with short runs at two sizes; lowest validation loss, the smaller peak if close | `step_sizes.py` |
+| 2 Step sizes | `2_step_sizes` | `step_sizes.ipynb`, notes Part 1 | `cosine` / `wsd`; sweep peaks {1e-4, 3e-4, 1e-3, 3e-3, 1e-2} with short runs at two sizes; lowest validation loss wins | `step_sizes.py` |
 | 3 Scaling laws | `3_scaling_laws` | `scaling_laws.ipynb`, notes Part 2 | (a) V ∈ {256, 1024, 4096} by continuous NLL; (b) grid of 5 sizes × 4 data amounts; (c) **our own** E, A, α, B, β, then `size_error`, `text_error`, `loss`, `size_needed`, `best_size`, D/20 | `scaling_laws.py` |
 | 4 Architecture | `4_architecture` | `scaling_laws.ipynb` (`count`, `choose_architecture`) | N ≈ 12ℓd² + Vd, shape 64, heads d/64. If the fitted best size is far outside the trained sizes, use the best N actually seen | `scaling_laws.py` |
 | 5 Train with Adam | `5_train_base` | `03_transformers/train_gpu.py` | AdamW (0.9, 0.95, wd 0.1), warmup + cosine to peak/10, clipping, bf16, checkpoint/continue, `losses.csv`, `samples.txt` (20-day paths), early stopping. Checks: sampled paths; embeddings of neighbouring bins | `batches.py`, `train_base.py` |
@@ -29,7 +29,7 @@ Each step writes to `outputs/choices.json`: `garch_pq` (1g), `peaks` (2), `vocab
 - **Stopping rule (steps 2, 3, 5):** a run's stopping point is the first check where validation loss is 12% above training loss (`train.gap`, relative to `gap_reference`): validation flat, training still falling. Training then continues 50% more steps (`train.extra`) so the plot shows the choice. `best.pt` = the lowest-validation checkpoint (`select: lowest_val`, changed after run 2 step 2: on this data the 12% point comes well after the validation minimum, e.g. 5.338 vs 5.109); `gap.pt` is kept too. If the gap is never reached, the run goes to its step cap and keeps the lowest-validation checkpoint. Each run saves `losses.png`.
 - **Step 2 sweep** adds 1e-2 and warns when the best peak is at the edge of the grid. Peaks are compared on each run's lowest validation loss, lowest wins (`close: 0`).
 - **Robustness:** forecasts in steps 6–7 are saved one by one and skipped if newer than their checkpoint. The best NLL is stored in the checkpoint. Versions are recorded in `outputs/environment.txt`.
-- **Run 1** results are kept in `outputs_run1/`.
+- **Run 1** results are kept in `../P4v3/outputs_run1/`.
 
 ## Departures from the class code (and why)
 - **No BPE merges:** a token must be exactly one day.

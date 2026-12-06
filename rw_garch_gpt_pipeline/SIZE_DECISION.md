@@ -2,6 +2,8 @@
 
 Run 2 (P4v4) · for team discussion · 2026-12-04
 
+> **Decided (2026-12-06):** 3.36M is the main model (lowest validation loss; same test scores as 10.9M at a third of the size). Step 7 (fine-tuning) was removed, and GARCH is now refit monthly on a rolling window (1e–1g); the fit-once GARCH(1,1) of notebook 1d was removed. This memo is kept as the record of the options before the decision; final numbers are in `report/P4v4_report.pdf`.
+
 ## The decision
 We must choose the size of our from-scratch base GPT before steps 4–6. The proposal is to train three sizes (99K, 3.36M and 10.9M parameters) and compare them. The scaling-law fit on ≤2010 data points to a tiny model (12K parameters; the smallest we can build is 99K), while the step 3 runs show larger models doing slightly better. Every later result, including the headline comparison with GARCH, depends on this choice.
 
@@ -74,7 +76,7 @@ Training all three adds about an hour of GPU time and one size comparison to the
 ## Project structure after this decision
 The three-size runs sit beside the original notebooks 4–6, which stay unchanged. GARCH(1,1) is a fourth baseline beside RW, GARCH(p,q) and Chronos. Each size gets its own run folder and forecast file, named by its parameter count.
 
-![Notebooks (boxes) and what each saves; tags show status. Rounds = class GPU runs.](project_structure_after_decision.png){full}
+![Notebooks (boxes) and what each saves; tags show status. Rounds = class GPU runs.](archive_round3/project_structure_after_decision.png){full}
 
 GPU rounds: round 2 = 4b + 5b (plus GARCH(1,1), seconds), round 3 = 6b. GARCH(1,1) does not depend on the size decision: it is fitted on ≤2010 like GARCH(p,q) and enters every comparison. Open naming question: keep one notebook per step looping over the sizes (4b, 5b, 6b), or split into one notebook per size (4a–4c, 5a–5c, 6a–6c) plus a comparison notebook.
 
