@@ -1,0 +1,3 @@
+# The notebooks install from here (0_setup: pip install -r ../requirements.txt).
+# One pinned environment for the whole project lives at the repository root:
+-r ../requirements.txt

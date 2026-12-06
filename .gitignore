@@ -4,7 +4,10 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 data/processed/
-checkpoints/
+chronos/checkpoints/
 data/raw/
-chronos-forecasting/
-results/forecasts/*.npz
+chronos/chronos-forecasting/
+chronos/results/forecasts/
+outputs/
+dataset/
+chronos/checkpoints_jetstream2/

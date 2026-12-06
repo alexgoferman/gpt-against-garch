@@ -1,0 +1,38 @@
+# Mac (Apple GPU / MPS) smoke test of configs/chronos-t5-mini-finetune.yaml: 200 steps, CUDA-only options off.
+# Run from the project root (paths below are relative to it):
+#   python chronos-forecasting/scripts/training/train.py --config configs/chronos-t5-mini-finetune.yaml
+# Field names follow scripts/training/configs/chronos-t5-mini.yaml in that repo;
+# compare with it once after cloning, in case the version you install renamed anything.
+training_data_paths:
+- "../data/processed/french49_value_train.arrow"
+probability:
+- 1.0
+context_length: 512
+prediction_length: 8          # short horizon: we only score 1 day ahead
+min_past: 60
+max_steps: 200                # smoke test only; use 5000 for real runs
+save_steps: 200
+log_steps: 20
+per_device_train_batch_size: 32
+learning_rate: 3.0e-5         # sweep 1e-5 / 3e-5 / 1e-4 and pick by validation (report Q6)
+optim: adamw_torch            # fused AdamW is meant for CUDA
+num_samples: 20
+shuffle_buffer_length: 100000
+gradient_accumulation_steps: 1
+model_id: amazon/chronos-t5-mini
+model_type: seq2seq
+random_init: false            # start from the pretrained weights = fine-tuning
+tie_embeddings: true
+output_dir: ./checkpoints/mac-smoke/
+tf32: false                   # NVIDIA Ampere only
+torch_compile: false          # not reliable on Apple GPU (MPS)
+tokenizer_class: "MeanScaleUniformBins"
+tokenizer_kwargs:
+  low_limit: -15.0
+  high_limit: 15.0
+n_tokens: 4096
+lr_scheduler_type: linear
+warmup_ratio: 0.05
+dataloader_num_workers: 0     # macOS spawns workers and cannot pickle the Arrow reader
+max_missing_prop: 0.9
+use_eos_token: true
