@@ -15,22 +15,6 @@ def fit_params(train_df, orders, cfg):
             for c in orders.index}
 
 
-def fit_fixed(train_df, p, q, cfg):
-    """One order for every series (the plain GARCH(1,1)). A fit that does not converge is tried again with more
-    iterations. Returns params and a table (p, q, bic, converged) that `forecast` accepts as `orders`."""
-    g = cfg["garch"]
-    params, rows = {}, []
-    for c in train_df.columns:
-        r = train_df[c].dropna()
-        res = fit_garch(r, p, q, g["dist"], g["mean"])
-        if res.convergence_flag != 0:
-            res = arch_model(r, mean=g["mean"], vol="GARCH", p=p, q=q, dist=g["dist"]).fit(
-                disp="off", options={"maxiter": 2000})
-        params[c] = res.params
-        rows.append({"series": c, "p": p, "q": q, "bic": res.bic, "converged": res.convergence_flag == 0})
-    return params, pd.DataFrame(rows).set_index("series")
-
-
 def forecast(df, orders, params, cfg, lo, hi):
     """1-step forecasts for dates in [lo, hi]. sigma_t uses returns up to t-1 only."""
     g = cfg["garch"]

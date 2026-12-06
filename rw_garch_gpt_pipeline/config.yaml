@@ -59,9 +59,6 @@ architecture:                   # 4
   target_N: auto                # auto = best_size from our fitted constants, or a number
   shape: 64                     # width / blocks
 
-architectures:                  # 4b-6b: three base models, one per size (all shape 64)
-  sizes: [{width: 64, blocks: 1}, {width: 256, blocks: 4}, {width: 384, blocks: 6}]   # 99K fit · 3.36M · 10.9M best seen
-
 base:                           # 5
   max_steps: 20000
 
@@ -89,9 +86,6 @@ garch:
   dist: t
   mean: Constant
   n_jobs: -1
-  simple_order: [1, 1]          # 1d: the plain GARCH(1,1)-t, same order for every industry, compared with all models
-  rolling:                      # 1e: the brief's GARCH(1,1)-t, refit monthly; each fit uses only days before its month
-    window: 2520                # returns per fit (10 years), so test-period fits slide into 2011+
 
 vol_clustering:
   max_lag: 50
