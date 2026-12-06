@@ -90,6 +90,8 @@ garch:
   mean: Constant
   n_jobs: -1
   simple_order: [1, 1]          # 1d: the plain GARCH(1,1)-t, same order for every industry, compared with all models
+  rolling:                      # 1e: the brief's GARCH(1,1)-t, refit monthly; each fit uses only days before its month
+    window: 2520                # returns per fit (10 years), so test-period fits slide into 2011+
 
 vol_clustering:
   max_lag: 50
