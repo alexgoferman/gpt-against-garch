@@ -190,16 +190,24 @@ Sections 7.3–7.7 come from [`final_results.ipynb`](final_results.ipynb) (also 
 
 ### 7.3 Industry-Level Performance
 
-| | Industries better than GARCH(1,1) | Industries where best of all models |
-|---|---|---|
-| Fine-tuned Chronos | 30 / 49 | 19 |
-| GPT 10.9M | 30 / 49 | 18 |
-| GARCH(1,1) / GARCH(p,q) | – / 27 | 7 / 5 |
-| GPT 3.36M (main) | 7 / 49 | 0 |
-| Zero-shot Chronos (mini, tiny) | 0 / 49 | 0 |
+CRPS per industry over the test period, each model against GARCH(1,1) rolling (49 industries; "significantly" = per-industry DM test at 5%):
 
-- Fine-tuned Chronos beats the random walk significantly in all 49 industries (per-industry DM, 5%), and is never significantly worse than GARCH(1,1) in any industry (better in 18% of them on CRPS, 39% on QLIKE).
-- Zero-shot Chronos is worse than GARCH(1,1) in every industry (significantly in 96% for mini).
+| Model | Better than GARCH(1,1) | Significantly better | Significantly worse | Best of all 9 models |
+|---|---|---|---|---|
+| Fine-tuned Chronos | 30 | 9 | 0 | 19 |
+| GPT 10.9M | 30 | 4 | 4 | 18 |
+| GARCH(1,1) rolling (benchmark) | – | – | – | 7 |
+| GARCH(p,q) rolling | 27 | 0 | 0 | 5 |
+| GPT 99K | 8 | 0 | 16 | 0 |
+| GPT 3.36M (main) | 7 | 0 | 6 | 0 |
+| Zero-shot Chronos mini | 0 | 0 | 47 | 0 |
+| Zero-shot Chronos tiny | 0 | 0 | 49 | 0 |
+| Random walk | 0 | 0 | 49 | 0 |
+
+- The last column adds up to 49: in each industry exactly one model has the lowest CRPS. Fine-tuned Chronos and GPT 10.9M take 37 of them; the 0s mean the model is never the single best, not missing data (the main GPT is usually just behind GPT 10.9M or fine-tuned Chronos).
+- Fine-tuned Chronos is never significantly worse than GARCH(1,1) in any industry; on QLIKE it is significantly better in 19 (39%).
+- Zero-shot Chronos is worse than GARCH(1,1) in every industry. Every model beats the random walk in all 49 industries except zero-shot tiny, which loses in 4 (Coal, Mines, Steel, Toys).
+- Figure (gain over GARCH by industry): `final_results.ipynb`, section 8.
 
 ### 7.4 Performance Across Volatility Regimes
 Days are sorted into terciles of the market volatility over the previous 21 days, known before the day:
