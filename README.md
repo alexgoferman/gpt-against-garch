@@ -14,12 +14,11 @@ Can a time-series language model forecast daily returns? It should fail at the d
 - Does fine-tuning Chronos on financial returns improve forecasting performance?
 - Can a small GPT trained from scratch on returns match GARCH?
 - Can these models capture volatility clustering?
-- How does forecasting performance differ between value-weighted and equal-weighted portfolios?
 - Are differences in model performance statistically significant?
 
 ## 3. Data
 
-- Kenneth French Data Library, 49 Industry Portfolios, daily, 1926-07 to 2026-09. Value-weighted returns (equal-weighted planned).
+- Kenneth French Data Library, 49 Industry Portfolios, daily, 1926-07 to 2026-09. Value-weighted returns.
 - Missing values (−99.99 / −999) are set to NaN.
 
 | Split | Period | Days | Use |
@@ -39,7 +38,7 @@ Chronos fine-tuning uses 1970–2010 of the training period.
 | GARCH(p,q)-t, BIC order, fit once | extra | `rw_garch_gpt_pipeline/src/garch_*.py` | Done |
 | Zero-shot Chronos | no training | `chronos/src/chronos_exact.py` | Done |
 | Fine-tuned Chronos | trained on returns | `chronos/` (training), `chronos/src/chronos_exact.py --model` | Done |
-| GPT from scratch | extra | `rw_garch_gpt_pipeline/` | Base models (3 sizes) done; SFT on hold |
+| GPT from scratch | extra | `rw_garch_gpt_pipeline/` | Done: 3 sizes; main model 3.36M |
 
 ### 4.1 Random Walk
 For industry $j$ on day $t$, zero mean and the standard deviation of the previous 252 trading days (at least 126 valid returns; the target day excluded):
@@ -103,7 +102,7 @@ Start from the `chronos-t5-mini` weights; train on 1970–2010 value-weighted re
 Steps and commands: `guides_and_architecture/chronos_guide.md`.
 
 ### 4.4 GPT from Scratch (extra)
-One token per day (return ÷ industry scale into V − 10 bins, plus dequantization noise). Step sizes → scaling laws → architecture → base model → SFT (answers only / worked volatility step). Design: `rw_garch_gpt_pipeline/BLUEPRINT.md`.
+One token per day (return ÷ industry scale into V − 10 bins, plus dequantization noise). Step sizes → scaling laws → architecture → base model. Design: `rw_garch_gpt_pipeline/BLUEPRINT.md`.
 
 ## 5. Methodology
 
@@ -168,8 +167,18 @@ Run by `rw_garch_gpt_pipeline/notebooks/8_final`, or `evaluation/score_tables.py
 
 Earlier results with other scoring rules, kept for reference: random walk (earlier scoring, decimal returns) CRPS 82.68 bp, 90% / 95% coverage 89.18% / 92.76%; Chronos with 100 sampled draws (`chronos/results/test_chronos.csv`), zero-shot 82.02 bp, fine-tuned 81.09 bp, fine-tuned better in all 11 years and all 49 industries (DM t = 4.57).
 
-### 7.2 Value-Weighted vs. Equal-Weighted Returns
-Not run yet: every model on the equal-weighted portfolios (`--table equal`).
+### 7.2 GPT Model Size
+Three base GPTs were trained with the same data, vocabulary (256) and context (512 days). The main model is chosen on validation loss (2011–2015), fixed before any test score; all three are reported as a size comparison.
+
+| Size | Blocks × width | Validation loss | Best step | Training time (A100) |
+|---|---|---|---|---|
+| 99K | 1 × 64 | 3.6974 | 3,000 | 93 s |
+| **3.36M** | **4 × 256** | **3.6847** | 1,500 | 177 s |
+| 10.9M | 6 × 384 | 3.6865 | 1,000 | 253 s |
+
+- **Main model: 3.36M**, the lowest validation loss; it is also the smaller of the two near-tied sizes.
+- The scaling-law fit on ≤ 2010 data points to about 12K parameters, but validation loss keeps falling up to 3.36M: with fixed data seen many times, the fit's best size does not carry over (`rw_garch_gpt_pipeline/BLUEPRINT.md`).
+- Test scores of all three sizes are added to 7.1 once the GPT forecasts are scored with the other models; the main model stays the one chosen here, whatever the test scores show.
 
 Sections 7.3–7.6 come from `evaluation/results_analysis.ipynb`, which scores every forecast table it finds with the shared rules. **7.3–7.5 are a preview**: random walk, zero-shot Chronos (mini, tiny) and the development fine-tuned run; GARCH, the GPT and the final fine-tuned run are added by rerunning the notebook once their forecast files are in place.
 
@@ -245,7 +254,7 @@ python data/preprocess.py                                          # 1. data
 # 2. random walk + GARCH(p,q): rw_garch_gpt_pipeline/notebooks/1_data
 # 3. GARCH(1,1)-t monthly refit: baselines/ (in progress)
 bash chronos/run_jetstream2_train.sh                               # 4. Chronos
-# 5. GPT: rw_garch_gpt_pipeline/notebooks/2_step_sizes … 7_sft_and_cot
+# 5. GPT: rw_garch_gpt_pipeline/notebooks/2_step_sizes … 6_base_model
 # 6. all models together: rw_garch_gpt_pipeline/notebooks/8_final, or
 python evaluation/score_tables.py chronos/results/forecasts/*_value_test.parquet rw_garch_gpt_pipeline/outputs/forecasts/test/*.parquet --out evaluation/test_scores.csv
 ```
@@ -282,7 +291,7 @@ gpt-against-garch/
 | `1_data` | Time split, volatility clustering, random walk and GARCH(p,q)-t forecasts, GPT tokenizer |
 | `2_step_sizes` … `5_train_base` | GPT: learning rate, scaling laws, architecture, base training |
 | `6_base_model` | GPT forecasts; public Chronos tiny / mini |
-| `7_sft_and_cot` | GPT SFT |
+| `7_sft_and_cot` | GPT SFT (not part of the final results) |
 | `8_final` | All models: scores, DM tests, σ vs \|r\| plot |
 
 ## 12. References
