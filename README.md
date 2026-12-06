@@ -8,6 +8,8 @@ Can a time-series language model forecast daily returns? It should fail at the d
 
 ![Combined pipeline](guides_and_architecture/architecture.png)
 
+**All results in one notebook:** [`final_results.ipynb`](final_results.ipynb) walks from the data through how each model was built and selected to every test score, test and figure, and ends with the answers.
+
 ## 2. Research Questions
 
 - Can Chronos produce predictive distributions comparable to GARCH(1,1)?
@@ -34,11 +36,11 @@ Chronos fine-tuning uses 1970–2010 of the training period.
 | Model | Role | Code | Status |
 |---|---|---|---|
 | Random walk | floor | `baselines/random_walk.py` | Done |
-| GARCH(1,1)-t, rolling window, monthly refit | benchmark | `baselines/` (to add) | In progress |
-| GARCH(p,q)-t, BIC order, fit once | extra | `rw_garch_gpt_pipeline/src/garch_*.py` | Done |
+| GARCH(1,1)-t, rolling window, monthly refit | benchmark | `baselines/garch_rolling.py`, `rw_garch_gpt_pipeline/src/garch_rolling.py` | Done |
+| GARCH(p,q)-t, BIC order, monthly refit | extra | `baselines/garch_rolling.py --orders bic` | Done |
 | Zero-shot Chronos | no training | `chronos/src/chronos_exact.py` | Done |
 | Fine-tuned Chronos | trained on returns | `chronos/` (training), `chronos/src/chronos_exact.py --model` | Done |
-| GPT from scratch | extra | `rw_garch_gpt_pipeline/` | Done: 3 sizes; main model 3.36M |
+| GPT from scratch | extra | `rw_garch_gpt_pipeline/` | Done: 3 sizes; main model 3.36M (validation) |
 
 ### 4.1 Random Walk
 For industry $j$ on day $t$, zero mean and the standard deviation of the previous 252 trading days (at least 126 valid returns; the target day excluded):
@@ -62,8 +64,10 @@ r_t = \mu + \varepsilon_t, \qquad \varepsilon_t = \sigma_t z_t, \qquad z_t \sim 
 
 The forecast for day $t$ uses returns up to $t-1$ only; its quantiles are $\mu + \sigma_t q_\alpha(t_\nu)\sqrt{(\nu-2)/\nu}$.
 
-- **GARCH(1,1)-t (required):** per industry, Student-t errors, refit monthly on a rolling window.
-- **GARCH(p,q)-t (extra):** order $(p, q) \in \lbrace 1, \dots, 7 \rbrace^2$ by BIC on ≤ 2010 ($p = 1$ everywhere, $q$ from 1 to 7; $q = 1$ for only 3 industries); fitted once, then filtered forward. Shows whether one lagged variance is enough.
+- **GARCH(1,1)-t (required):** per industry, Student-t errors, refit at the start of every test month on the previous 2,520 returns (about 10 years); 6,321 fits, all converged. Median fitted persistence $\alpha + \beta = 0.98$, median $\nu = 7$.
+- **GARCH(p,q)-t (extra):** order $(p, q) \in \lbrace 1, \dots, 7 \rbrace^2$ by BIC on ≤ 2010 ($p = 1$ everywhere, $q$ from 1 to 7; $q = 1$ for only 3 industries); refit monthly on the same rolling window. Shows whether one lagged variance is enough. A third variant, $q$ re-chosen by BIC every month, picked $q = 1$ in every validation fit, so it equals GARCH(1,1).
+
+Run (CPU, under a minute): `python baselines/garch_rolling.py` and `python baselines/garch_rolling.py --orders bic`; or notebooks `1e`, `1f`, `1g` in `rw_garch_gpt_pipeline/`. Fits are deterministic: these reproduce the class-GPU results exactly.
 
 ### 4.3 Chronos (zero-shot and fine-tuned)
 **Model.** `amazon/chronos-t5-mini` (20M parameters); `chronos-t5-tiny` (8M) as an extra. Context: the past $C = 512$ days.
@@ -102,14 +106,14 @@ Start from the `chronos-t5-mini` weights; train on 1970–2010 value-weighted re
 Steps and commands: `guides_and_architecture/chronos_guide.md`.
 
 ### 4.4 GPT from Scratch (extra)
-One token per day (return ÷ industry scale into V − 10 bins, plus dequantization noise). Step sizes → scaling laws → architecture → base model. Design: `rw_garch_gpt_pipeline/BLUEPRINT.md`.
+One token per day (return ÷ industry scale into V − 10 bins, plus dequantization noise). Step sizes → scaling laws → architecture → base model, each step chosen on validation loss. Three sizes trained (99K, 3.36M, 10.9M); the main model, 3.36M, has the lowest validation loss (7.2). Design: `rw_garch_gpt_pipeline/BLUEPRINT.md`.
 
 ## 5. Methodology
 
 - **Rolling one-day-ahead forecasts:** each test day is forecast from data strictly before that day.
 - **One forecast table per model:** index (date, industry); columns mean, σ and 99 quantiles; percent returns (`rw_garch_gpt_pipeline/src/forecast_format.py`, parquet). Every model uses the same units, since QLIKE shifts by a constant between percent and decimal returns.
 - **No leakage:** nothing after 2010 is used to estimate or train; validation only selects; the test period is scored once.
-- **Compute:** all final runs on Jetstream2 (one GPU instance, CUDA) — see §10.
+- **Compute:** Chronos and the GPT trained and run on Jetstream2 (one A100 instance, CUDA); GARCH fits are deterministic and run on CPU — see §10.
 
 ## 6. Evaluation
 
@@ -144,48 +148,58 @@ d_t = \frac{1}{49}\sum_{j=1}^{49}\left(L^{A}_{t,j} - L^{B}_{t,j}\right), \qquad
 
 with $\hat\gamma_k$ the autocovariance of $d_t$ at lag $k$ and $K = \lfloor 4 (n/100)^{2/9} \rfloor$. $\mathrm{DM} \lt 0$ means $A$ is better. The same test is also run per industry.
 
-Run by `rw_garch_gpt_pipeline/notebooks/8_final`, or `evaluation/score_tables.py` for any set of forecast tables.
+Run by `evaluation/score_tables.py` for any set of forecast tables (and `rw_garch_gpt_pipeline/notebooks/8_final`); per-industry DM shares in `final_results.ipynb`.
 
 ## 7. Results
 
-### 7.1 Overall Model Comparison (test, value-weighted, Jetstream2)
+### 7.1 Overall Model Comparison (test, value-weighted)
 
-| Model | CRPS (bp) | 90% Coverage | 95% Coverage | QLIKE |
-|---|---|---|---|---|
-| Random walk | 82.63 | 90.5% | 93.9% | 1.790 |
-| GARCH(1,1)-t | TBD | TBD | TBD | TBD |
-| Zero-shot Chronos (mini) | 81.57 | 89.8% | 94.3% | 1.621 |
-| Fine-tuned Chronos | **80.50** | 88.8% | 93.9% | **1.576** |
-| GARCH(p,q)-t (extra) | TBD | TBD | TBD | TBD |
-| Zero-shot Chronos (tiny, extra) | 81.88 | 91.1% | 95.2% | 1.625 |
-| GPT from scratch (extra) | TBD | TBD | TBD | TBD |
+| Model | CRPS (bp) | 90% Coverage | 95% Coverage | QLIKE | Leftover clustering |
+|---|---|---|---|---|---|
+| Random walk | 82.63 | 90.5% | 93.9% | 1.790 | 100% |
+| **GARCH(1,1)-t, monthly rolling refit** | 80.60 | 89.5% | 94.6% | 1.590 | 6% |
+| Zero-shot Chronos (mini) | 81.57 | 89.8% | 94.3% | 1.621 | 86% |
+| Fine-tuned Chronos | **80.50** | 88.8% | 93.9% | 1.576 | 24% |
+| GARCH(p,q)-t (extra) | 80.60 | 89.5% | 94.6% | 1.590 | 6% |
+| Zero-shot Chronos (tiny, extra) | 81.88 | 91.1% | 95.2% | 1.625 | 84% |
+| GPT from scratch, 3.36M (main, extra) | 80.82 | 90.2% | 95.1% | **1.569** | 12% |
+| GPT 99K (size comparison) | 80.85 | 90.1% | 95.0% | 1.574 | 33% |
+| GPT 10.9M (size comparison) | 80.53 | 90.7% | 95.2% | **1.569** | 14% |
 
-132,349 forecasts (2,701 days × 49 industries); percent returns, so QLIKE uses $\hat\sigma^2$ in percent²; lower CRPS and QLIKE are better. Trained, selected and run on the class A100 (`chronos/run_jetstream2_train.sh`), scored with `evaluation/score_tables.py`: `chronos/results/test_final_jetstream2.csv`, DM tests in `test_final_jetstream2_dm.csv`, environment in `environment_jetstream2.txt`.
+132,349 forecasts (2,701 days × 49 industries); percent returns, so QLIKE uses $\hat\sigma^2$ in percent²; lower CRPS and QLIKE are better. Leftover clustering = share of industries where Ljung–Box (lag 10) on squared standardized residuals rejects at 5%. Chronos and the GPT were trained, selected and run on the class A100; every row is scored by the same code (`evaluation/score_tables.py` → `evaluation/results/test_final.csv`, DM tests in `test_final_dm.csv`).
 
-- Diebold–Mariano on CRPS (negative = first model better): zero-shot vs random walk −4.70, fine-tuned vs random walk −6.22, fine-tuned vs zero-shot −5.97, tiny vs mini +4.63; all significant at 1%. On QLIKE the same comparisons give −2.73, −3.02 and −3.36 (tiny vs mini not significant).
-- Directional hit rate: 50.9–52.3% for the three Chronos models.
-
-Earlier results with other scoring rules, kept for reference: random walk (earlier scoring, decimal returns) CRPS 82.68 bp, 90% / 95% coverage 89.18% / 92.76%; Chronos with 100 sampled draws (`chronos/results/test_chronos.csv`), zero-shot 82.02 bp, fine-tuned 81.09 bp, fine-tuned better in all 11 years and all 49 industries (DM t = 4.57).
+- **Every model beats the random walk** on CRPS and QLIKE (DM p < 0.01 for all).
+- **Fine-tuned Chronos has the lowest CRPS**; the GPTs have the lowest QLIKE.
+- **The GPT's main model was chosen before the test** (7.2). On the test period the 10.9M model, nearly tied on validation, is better than 3.36M (80.53 against 80.82 bp, DM p = 0.005); we report both and keep 3.36M as the main model.
+- Earlier development runs (sampled Chronos forecasts, other scoring) are in `chronos/results/` and `chronos/notebooks/chronos_results.ipynb`; they are not used here.
 
 ### 7.2 GPT Model Size
 Three base GPTs were trained with the same data, vocabulary (256) and context (512 days). The main model is chosen on validation loss (2011–2015), fixed before any test score; all three are reported as a size comparison.
 
-| Size | Blocks × width | Validation loss | Best step | Training time (A100) |
-|---|---|---|---|---|
-| 99K | 1 × 64 | 3.6974 | 3,000 | 93 s |
-| **3.36M** | **4 × 256** | **3.6847** | 1,500 | 177 s |
-| 10.9M | 6 × 384 | 3.6865 | 1,000 | 253 s |
+| Size | Blocks × width | Validation loss | Best step | Training time (A100) | Test CRPS (bp) |
+|---|---|---|---|---|---|
+| 99K | 1 × 64 | 3.6974 | 3,000 | 93 s | 80.85 |
+| **3.36M** | **4 × 256** | **3.6847** | 1,500 | 177 s | 80.82 |
+| 10.9M | 6 × 384 | 3.6865 | 1,000 | 253 s | 80.53 |
 
 - **Main model: 3.36M**, the lowest validation loss; it is also the smaller of the two near-tied sizes.
-- The scaling-law fit on ≤ 2010 data points to about 12K parameters, but validation loss keeps falling up to 3.36M: with fixed data seen many times, the fit's best size does not carry over (`rw_garch_gpt_pipeline/BLUEPRINT.md`).
-- Test scores of all three sizes are added to 7.1 once the GPT forecasts are scored with the other models; the main model stays the one chosen here, whatever the test scores show.
+- The scaling-law fit on ≤ 2010 data points to about 12K parameters, but validation loss keeps falling up to 3.36M, and on the test period the largest model is best: with fixed data seen many times, the fit's best size does not carry over (`rw_garch_gpt_pipeline/BLUEPRINT.md`).
+- Validation loss is token cross-entropy, not CRPS, and the 3.36M / 10.9M gap on it is 0.002; it could not separate the two sizes.
 
-Sections 7.3–7.6 come from `evaluation/results_analysis.ipynb`, which scores every forecast table it finds with the shared rules. **7.3–7.5 are a preview**: random walk, zero-shot Chronos (mini, tiny) and the development fine-tuned run; GARCH, the GPT and the final fine-tuned run are added by rerunning the notebook once their forecast files are in place.
+Sections 7.3–7.7 come from [`final_results.ipynb`](final_results.ipynb) (also `evaluation/results_analysis.ipynb`), which scores every forecast table with the shared rules.
 
 ### 7.3 Industry-Level Performance
-- Fine-tuned Chronos beats the random walk in all 49 industries, by 1.2 bp (Food) to 4.7 bp (FabPr); the gain is largest for Fin, Chips and FabPr.
-- Zero-shot mini also beats the random walk in all 49; zero-shot tiny loses in four (Steel, Toys, Mines, Coal).
-- To add: the comparison with GARCH(1,1) by industry.
+
+| | Industries better than GARCH(1,1) | Industries where best of all models |
+|---|---|---|
+| Fine-tuned Chronos | 30 / 49 | 19 |
+| GPT 10.9M | 30 / 49 | 18 |
+| GARCH(1,1) / GARCH(p,q) | – / 27 | 7 / 5 |
+| GPT 3.36M (main) | 7 / 49 | 0 |
+| Zero-shot Chronos (mini, tiny) | 0 / 49 | 0 |
+
+- Fine-tuned Chronos beats the random walk significantly in all 49 industries (per-industry DM, 5%), and is never significantly worse than GARCH(1,1) in any industry (better in 18% of them on CRPS, 39% on QLIKE).
+- Zero-shot Chronos is worse than GARCH(1,1) in every industry (significantly in 96% for mini).
 
 ### 7.4 Performance Across Volatility Regimes
 Days are sorted into terciles of the market volatility over the previous 21 days, known before the day:
@@ -194,20 +208,29 @@ Days are sorted into terciles of the market volatility over the previous 21 days
 v_t = \frac{1}{21}\sum_{k=1}^{21}\ \frac{1}{49}\sum_{j=1}^{49}\left\lvert r_{t-k,\,j}\right\rvert .
 ```
 
-| CRPS (bp) | Calm | Normal | Turbulent |
-|---|---|---|---|
-| Random walk | 59.13 | 76.91 | 111.88 |
-| Zero-shot Chronos | 58.63 | 75.78 | 110.32 |
-| Fine-tuned Chronos | 58.04 | 75.02 | 108.85 |
+| CRPS (bp) | Calm | Normal | Turbulent | 2020 |
+|---|---|---|---|---|
+| Random walk | 59.13 | 76.91 | 111.88 | 143.1 |
+| GARCH(1,1) rolling | 58.17 | 75.15 | 108.50 | 132.3 |
+| Zero-shot Chronos | 58.63 | 75.78 | 110.32 | 136.8 |
+| Fine-tuned Chronos | **58.07** | **75.02** | 108.42 | 132.7 |
+| GPT 3.36M (main) | 58.18 | 75.29 | 109.01 | 132.8 |
+| GPT 10.9M | 58.32 | 75.11 | **108.18** | **131.5** |
 
-- The gain over the random walk grows with volatility: 1.1 bp in calm periods, 3.0 bp in turbulent ones. By year it is largest in 2020 (143.1 → 134.1 bp) and near zero in 2022 (109.4 → 109.0 bp).
-- To add: the same split for GARCH(1,1) and the GPT.
+- The gain over the random walk grows with volatility for every model (0.5–1 bp in calm periods, 1–4 bp in turbulent ones); 2020 carries the largest gains (143.1 → about 132 bp).
+- Against GARCH(1,1), fine-tuned Chronos is slightly better in all three regimes (0.1 bp) but not in 2020, where GARCH is ahead by 0.4 bp. Zero-shot Chronos falls furthest behind GARCH in turbulent periods (+1.8 bp).
 
 ### 7.5 Volatility Forecasting Through 2020
-- Predicted $\hat\sigma$ follows realized volatility: the correlation between $\hat\sigma$ and $|r|$ is 0.31 for the random walk, 0.44 for zero-shot and 0.48 for fine-tuned Chronos.
-- Fine-tuned Chronos gets the level right on average: mean $\hat\sigma$ equals $\sqrt{\pi/2}$ times mean $|r|$ (for a normal return, $\mathbb{E}|r| = \sigma\sqrt{2/\pi}$); the random walk is 9% too high.
-- In March 2020 Chronos reacts within days but peaks near 5% against about 7% realized; the random walk's 252-day window rises slowly and stays high through the rest of 2020.
-- Figure: `evaluation/results_analysis.ipynb`, section 7.5. To add: GARCH(1,1).
+
+| | Random walk | GARCH(1,1) | Zero-shot Chronos | Fine-tuned Chronos | GPT 3.36M |
+|---|---|---|---|---|---|
+| corr($\hat\sigma$, \|r\|) | 0.31 | 0.47 | 0.44 | 0.48 | 0.48 |
+| mean $\hat\sigma$ ÷ mean \|r\|·√(π/2) | 1.09 | 1.04 | 1.05 | **1.01** | 1.06 |
+
+- Every model's $\hat\sigma$ follows realized volatility; the random walk's 252-day window is the slowest and stays high through the rest of 2020.
+- Fine-tuned Chronos gets the level right on average (for a normal return, $\mathbb{E}|r| = \sigma\sqrt{2/\pi}$); GARCH and the GPT are 4–6% too high.
+- In March 2020 the language models react within days; GARCH's bands are wider and stay wide longer (fan charts for Banks, `final_results.ipynb` section 9).
+- Figure: `final_results.ipynb` section 9.
 
 ### 7.6 Directional Predictability
 Returns are almost uncorrelated from one day to the next, while their size is strongly persistent:
@@ -218,24 +241,38 @@ Returns are almost uncorrelated from one day to the next, while their size is st
 | Test 2016+ | −0.052 | 0.025 | 0.266 | 0.230 |
 
 - The sign of the lag-1 autocorrelation even flips between periods, so there is no stable pattern in direction to learn.
-- 52.95% of test returns are positive, so always saying "up" is right 52.95% of the time. No model beats this: fine-tuned Chronos 52.3%, zero-shot 51.0%, tiny 50.9%. Fine-tuned Chronos mostly calls "up", which is where its hit rate comes from.
+- 52.95% of test returns are positive, so always saying "up" is right 52.95% of the time. No model beats this: GARCH 52.9% (its mean is almost always positive), fine-tuned Chronos 52.3%, zero-shot 51.0%, GPT 3.36M 49.7%.
 - The same models that fail on direction gain on volatility (7.5), as the project expected.
 
 ### 7.7 Statistical Significance
-Diebold–Mariano tests for Chronos are in 7.1. To add: each model against GARCH(1,1) with the monthly rolling refit.
+Diebold–Mariano against **GARCH(1,1) with monthly rolling refit** (pooled over industries; DM < 0 = model better):
+
+| Model | CRPS: DM (p) | QLIKE: DM (p) |
+|---|---|---|
+| Random walk | +5.39 (< 0.001) | +2.82 (0.005) |
+| GARCH(p,q) | −0.55 (0.58) | −0.79 (0.43) |
+| Zero-shot Chronos mini | +4.61 (< 0.001) | +2.52 (0.012) |
+| Zero-shot Chronos tiny | +5.61 (< 0.001) | +3.37 (< 0.001) |
+| **Fine-tuned Chronos** | **−1.25 (0.21)** | **−3.38 (< 0.001)** |
+| GPT 3.36M (main) | +1.45 (0.15) | −5.32 (< 0.001) |
+| GPT 99K | +2.69 (0.007) | −3.77 (< 0.001) |
+| GPT 10.9M | −0.73 (0.47) | −4.91 (< 0.001) |
+
+Other comparisons: fine-tuned vs zero-shot Chronos −5.97 on CRPS and −3.36 on QLIKE (both p < 0.001); tiny vs mini +4.63 on CRPS (p < 0.001); GPT 3.36M vs fine-tuned Chronos +1.63 on CRPS (p = 0.10). All tests: `evaluation/results/test_final_dm.csv`.
 
 ## 8. Discussion
 
-*Draft. GARCH and GPT numbers are preliminary (rolling-refit run on the `p4v4` branch) until they are merged and scored with the other models.*
-
-- **Where Chronos matches GARCH.** Fine-tuned Chronos reaches 80.50 bp CRPS against 80.60 bp for GARCH(1,1) refit monthly, and has a lower QLIKE (1.576 against 1.590). Whether this 0.10 bp gap is real needs the Diebold–Mariano test against GARCH(1,1) (7.7).
-- **Where it loses.** Zero-shot Chronos is clearly worse than GARCH(1,1) (81.57 bp; DM +4.65 against the fixed-parameter GARCH(1,1)). Without training on returns, a general time-series model does not reach the classical benchmark. Fine-tuned Chronos's 90% intervals are slightly narrow (88.8% coverage).
-- **Why direction is not predictable.** Day-to-day returns carry almost no autocorrelation, and its sign changes between periods (7.6); the volatility of returns is persistent. Every model improves on the random walk through σ, not through the mean.
-- **What fine-tuning adds.** About 1 bp of CRPS (1.3%) over zero-shot, significant (DM −5.97), better in all 49 industries and largest in turbulent periods; model size helps too (mini beats tiny).
-- **Limits.** Each industry is forecast from its own past only; the test period includes one extreme episode (2020) that carries much of the gain; only value-weighted portfolios are scored so far.
-- **Avoiding bias.** Learning rate, checkpoint and every other choice were made on the validation period (2011–2015); the test period was scored once per final model.
+- **Where Chronos matches GARCH.** Fine-tuned on 1970–2010 returns, Chronos has the lowest CRPS of all models (80.50 against 80.60 bp for GARCH(1,1) refit monthly). The CRPS gap is not significant (DM −1.25, p = 0.21), but its volatility forecasts are significantly better (QLIKE 1.576 against 1.590, DM −3.38). It is better than GARCH in 30 of 49 industries and in every volatility regime, never significantly worse in any industry, and has the most accurate average volatility level.
+- **Where it loses.** Zero-shot Chronos is significantly worse than GARCH(1,1) on both CRPS and QLIKE (DM +4.61 and +2.52), worst in turbulent periods: without training on returns, a general time-series model does not reach the classical benchmark. Even fine-tuned, Chronos is behind GARCH in 2020 (132.7 against 132.3 bp), its 90% intervals are slightly narrow (88.8% coverage), and its residuals keep more volatility clustering than GARCH's (24% of industries against 6%).
+- **The GPT from scratch.** A 3.36M-parameter GPT trained only on ≤ 2010 returns matches GARCH on CRPS (no significant difference) and beats it on QLIKE (DM −5.32). Its intervals are the best calibrated in coverage (90.2% / 95.1%), but its quantiles are shifted low (more returns fall above the median than below).
+- **Why direction is not predictable.** Day-to-day returns carry almost no autocorrelation, and its sign changes between periods (7.6); the volatility of returns is persistent. Every model improves on the random walk through σ, not through the mean, and no model beats always saying "up".
+- **What training adds.** Fine-tuning gives about 1 bp of CRPS (1.3%) over zero-shot, significant (DM −5.97); model size helps too (mini beats tiny; GPT 10.9M beats 3.36M on test). GARCH(p,q) adds nothing over GARCH(1,1): one lagged variance is enough.
+- **Limits.** Each industry is forecast from its own past only; one extreme episode (2020) carries much of the gain over the random walk; the differences among the best models (GARCH, fine-tuned Chronos, GPT) are a fraction of a basis point; only value-weighted portfolios are scored.
+- **Avoiding bias.** Learning rate, checkpoint, GPT size and GARCH order were chosen on training or validation data (≤ 2015); the test period was scored once per final model, and the main models were not changed after seeing test scores.
 
 ## 9. Conclusion and Future Work
+
+A language model can match GARCH for one-day-ahead return distributions, but only after training on returns: zero-shot Chronos loses to GARCH(1,1), fine-tuned Chronos is level with it on CRPS and better on volatility (QLIKE), and a small GPT trained from scratch does the same. No model predicts direction. Next steps: cross-industry context (forecast each industry with the others as covariates), multi-day horizons, and equal-weighted portfolios as a robustness check.
 
 ## 10. Running the Project on Jetstream2
 
@@ -251,12 +288,15 @@ It sets up a project `.venv` that reuses torch from `~/env` and installs `requir
 **Full run order**
 ```bash
 python data/preprocess.py                                          # 1. data
-# 2. random walk + GARCH(p,q): rw_garch_gpt_pipeline/notebooks/1_data
-# 3. GARCH(1,1)-t monthly refit: baselines/ (in progress)
-bash chronos/run_jetstream2_train.sh                               # 4. Chronos
-# 5. GPT: rw_garch_gpt_pipeline/notebooks/2_step_sizes … 6_base_model
-# 6. all models together: rw_garch_gpt_pipeline/notebooks/8_final, or
-python evaluation/score_tables.py chronos/results/forecasts/*_value_test.parquet rw_garch_gpt_pipeline/outputs/forecasts/test/*.parquet --out evaluation/test_scores.csv
+# 2. GARCH orders by BIC on <= 2010: rw_garch_gpt_pipeline/notebooks/1_data (or use from_gpu/final/outputs/1_data/garch_orders.csv)
+python baselines/garch_rolling.py                                  # 3. GARCH(1,1)-t, monthly rolling refit (CPU)
+python baselines/garch_rolling.py --orders bic                     #    GARCH(p,q)-t
+bash chronos/run_jetstream2_train.sh                               # 4. Chronos (GPU)
+# 5. GPT (GPU): rw_garch_gpt_pipeline/notebooks/2_step_sizes, 3_scaling_laws, 4b, 5b_train_bases, 6b_base_models
+python evaluation/score_tables.py rw_garch_gpt_pipeline/outputs/forecasts/test/*.parquet \
+    chronos/results/forecasts/chronos_{mini,tiny}_public_value_test.parquet \
+    chronos/results/forecasts/chronos_ft_jetstream2_value_test.parquet --out evaluation/results/test_final.csv   # 6. scores
+jupyter nbconvert --to notebook --execute --inplace final_results.ipynb   # 7. every result and figure
 ```
 Before leaving, check `tmux ls` and `nvidia-smi` for teammates' runs, then turn the machine off at the portal (1 hour = 16 credits).
 
@@ -265,9 +305,10 @@ Before leaving, check `tmux ls` and `nvidia-smi` for teammates' runs, then turn 
 ```text
 gpt-against-garch/
 ├── README.md
+├── final_results.ipynb        # all results in one notebook, from data to answers
 ├── requirements.txt           # one pinned environment (install torch first)
 ├── data/                      # preprocess.py, data_utils.py (loader and split); raw/, processed/ not in git
-├── baselines/                 # random_walk.py; GARCH(1,1) to add
+├── baselines/                 # random_walk.py, garch_rolling.py (GARCH(1,1) and GARCH(p,q), monthly refit)
 ├── chronos/                   # Chronos (run commands from this folder)
 │   ├── run_jetstream2_train.sh  # full Chronos pipeline on the class GPU (train, select, forecast, score)
 │   ├── src/                   # chronos_exact.py (final forecasts), prepare_finetune_data.py,
@@ -275,12 +316,13 @@ gpt-against-garch/
 │   ├── configs/               # fine-tuning configs
 │   ├── notebooks/             # pipeline steps and results
 │   └── results/               # result tables; forecasts/, checkpoints/, chronos-forecasting/ not in git
-├── rw_garch_gpt_pipeline/     # random walk + GARCH(p,q), GPT from scratch, evaluation
-│   ├── src/  notebooks/       # notebooks 0–8 run in order (below)
+├── rw_garch_gpt_pipeline/     # random walk, rolling GARCH, GPT from scratch, evaluation code
+│   ├── src/  notebooks/       # notebooks run in order (below)
+│   ├── from_gpu/final/        # class-GPU results: outputs and executed notebooks
 │   ├── config.yaml            # settings; src/, notebooks/, config.yaml and outputs/ must stay together
 │   ├── BLUEPRINT.md  report/  # GPT design notes, progress report
 │   └── requirements.txt       # points to the root requirements.txt
-├── evaluation/                # score_tables.py: score any models' forecast tables
+├── evaluation/                # score_tables.py (score any forecast tables), results/, results_analysis.ipynb
 ├── guides_and_architecture/   # architecture map, chronos_guide.md
 └── archive/                   # earlier versions (P4v3, P4v4), old files
 ```
@@ -288,11 +330,12 @@ gpt-against-garch/
 | Notebook (`rw_garch_gpt_pipeline/notebooks/`) | Covers |
 |---|---|
 | `0_setup` | Install packages, download public Chronos |
-| `1_data` | Time split, volatility clustering, random walk and GARCH(p,q)-t forecasts, GPT tokenizer |
-| `2_step_sizes` … `5_train_base` | GPT: learning rate, scaling laws, architecture, base training |
-| `6_base_model` | GPT forecasts; public Chronos tiny / mini |
-| `7_sft_and_cot` | GPT SFT (not part of the final results) |
-| `8_final` | All models: scores, DM tests, σ vs \|r\| plot |
+| `1_data` | Time split, volatility clustering, GARCH(p,q) orders by BIC, GPT tokenizer |
+| `1e`, `1f`, `1g` | GARCH(1,1)-t and GARCH(p,q)-t refit monthly on a rolling window; GARCH(1,q) monthly search |
+| `2_step_sizes` … `5b_train_bases` | GPT: learning rate, scaling laws, architectures, base training (three sizes) |
+| `6b_base_models` | GPT forecasts; public Chronos tiny / mini |
+| `8_final` | GARCH and GPT models: scores, DM tests, σ vs \|r\| plot |
+| `demo` | Trained 3.36M GPT against GARCH(1,1) for one industry and day (CPU) |
 
 ## 12. References
 
