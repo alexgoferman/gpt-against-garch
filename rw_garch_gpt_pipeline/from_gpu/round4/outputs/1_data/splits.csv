@@ -1,0 +1,4 @@
+split,first day,last day,days,tokens (observed returns)
+train,1926-07-01,2010-12-31,22379,1029321
+val,2011-01-03,2015-12-31,1258,61642
+test,2016-01-04,2026-09-30,2701,132349

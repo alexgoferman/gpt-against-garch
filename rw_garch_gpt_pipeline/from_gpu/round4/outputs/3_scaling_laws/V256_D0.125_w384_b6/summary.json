@@ -1,0 +1,18 @@
+{
+ "N": 10942464,
+ "width": 384,
+ "blocks": 6,
+ "V": 256,
+ "peak": 0.0003000000000000001,
+ "steps": 1250,
+ "selected": "lowest_val",
+ "best_step": 250,
+ "val_loss": 3.716397137402258,
+ "val_nll": 1.5830142128641997,
+ "gap_step": 750,
+ "lowest_step": 250,
+ "lowest_val": 3.716397137402258,
+ "D": 112928,
+ "tokens_seen": 40960000,
+ "seconds": 133.31379580497742
+}
