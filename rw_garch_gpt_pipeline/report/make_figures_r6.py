@@ -1,7 +1,7 @@
 """Report figures after round 6 (rolling GARCHs; fit-once GARCHs removed; 3.36M is the main GPT;
 Chronos left out: it is a teammate's part). Run from P4v4/:
 python report/make_figures_r6.py
-Inputs: from_gpu/round1 (steps 1-3), round2_3 (5b), round4 (1e fits), round6 (1g, 8_final, diagnostics).
+Inputs: from_gpu/final/outputs (every step) and from_gpu/final/diagnostics.
 Output: report/figures_r6/*.png (report/figures/ is left as it was)."""
 import json
 from pathlib import Path
@@ -10,9 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-R1, R23 = Path("from_gpu/round1/outputs"), Path("from_gpu/round2_3/outputs")
-R4, R6 = Path("from_gpu/round4/outputs"), Path("from_gpu/round6/outputs")
-DG, OUT = Path("from_gpu/round6/diagnostics"), Path("report/figures_r6")
+R1 = R23 = R4 = R6 = Path("from_gpu/final/outputs")                      # the final results of every step
+DG, OUT = Path("from_gpu/final/diagnostics"), Path("report/figures_r6")
 OUT.mkdir(exist_ok=True)
 
 plt.rcParams.update({
@@ -129,7 +128,7 @@ save(fig, "fig04_base_training.png")
 # Fig 5: the rolling GARCHs: (a) q chosen by BIC each month vs on 1926-2010, (b) GARCH(1,1) persistence over time
 q_month = pd.concat([pd.read_csv(R6 / "1g_garch_q_rolling/val_fits_garch_q_rolling.csv"),
                      pd.read_csv(R6 / "1g_garch_q_rolling/test_fits.csv")], ignore_index=True)["q"].value_counts()
-q_once = pd.read_csv(R6.parent.parent / "round5/outputs/1_data/garch_orders.csv")["q"].value_counts()
+q_once = pd.read_csv(R1 / "1_data/garch_orders.csv")["q"].value_counts()
 qs = range(1, 8)
 fig, (a, b) = plt.subplots(1, 2, figsize=(6.3, 2.6), gridspec_kw={"wspace": 0.4})
 w = 0.38

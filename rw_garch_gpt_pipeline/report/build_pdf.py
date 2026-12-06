@@ -1,6 +1,6 @@
-"""Build progress_report.pdf from progress_report.md.
+"""Build the study guide PDF from its markdown (a copy of P4v4/report/build_pdf.py; headings kept with what follows).
 Supports: # / ## / ### headings, paragraphs, - and 1. lists, | tables |, ![caption](image), **bold**, `code`.
-Usage: python report/build_pdf.py [input.md] [output.pdf]"""
+Usage (from study/): python build_study_pdf.py P4v4_study_guide.md P4v4_study_guide.pdf"""
 import re
 import sys
 from pathlib import Path
@@ -31,8 +31,8 @@ ACCENT = colors.HexColor("#1f4e79")
 S = {
     "title": ParagraphStyle("title", fontName="DV-B", fontSize=18, leading=22, textColor=ACCENT, spaceAfter=4),
     "sub": ParagraphStyle("sub", fontName="DV-I", fontSize=9.5, textColor=colors.grey, spaceAfter=10),
-    "h2": ParagraphStyle("h2", fontName="DV-B", fontSize=12.5, leading=16, textColor=ACCENT, spaceBefore=10, spaceAfter=4),
-    "h3": ParagraphStyle("h3", fontName="DV-B", fontSize=10.5, leading=14, spaceBefore=6, spaceAfter=3),
+    "h2": ParagraphStyle("h2", fontName="DV-B", fontSize=12.5, leading=16, textColor=ACCENT, spaceBefore=10, spaceAfter=4, keepWithNext=1),
+    "h3": ParagraphStyle("h3", fontName="DV-B", fontSize=10.5, leading=14, spaceBefore=6, spaceAfter=3, keepWithNext=1),
     "body": ParagraphStyle("body", fontName="DV", fontSize=9.5, leading=13, spaceAfter=5),
     "li": ParagraphStyle("li", fontName="DV", fontSize=9.5, leading=13, leftIndent=14, bulletIndent=3, spaceAfter=2),
     "cell": ParagraphStyle("cell", fontName="DV", fontSize=8.3, leading=10.5),
@@ -66,7 +66,7 @@ def table(rows):
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
     ]))
-    return [t, Spacer(1, 6)]
+    return [KeepTogether([t]) if len(cells) <= 10 else t, Spacer(1, 6)]   # short tables never split over pages
 
 
 def image(cap, path, full=False):
@@ -132,7 +132,17 @@ def parse(md):
             para.append(l.strip())
         i += 1
     flush()
-    return story
+    return glue(story)
+
+
+def glue(story):
+    """Keep a heading on the same page as a following figure/code box (keepWithNext skips KeepTogether)."""
+    out = []
+    for f in story:
+        while isinstance(f, KeepTogether) and out and getattr(out[-1], "style", None) in (S["h2"], S["h3"]):
+            f = KeepTogether([out.pop()] + f._content)
+        out.append(f)
+    return out
 
 
 MD = SRC.read_text(encoding="utf-8")

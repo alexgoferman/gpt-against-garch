@@ -107,7 +107,7 @@ ax.set_xlim(-7, 100); ax.set_ylim(11, 112); ax.axis("off")
 box, arrow = helpers(ax)
 ax.text(50, 111, "P4v4 project structure, final (three base GPTs, rolling GARCHs)", ha="center", fontsize=15,
         weight="bold", color="#2C2C2A")
-ax.text(50, 109.2, "each box: notebook → what it saves in outputs/ · results of each round in from_gpu/roundN",
+ax.text(50, 109.2, "each box: notebook → what it saves in outputs/ · final results also in from_gpu/final",
         ha="center", fontsize=10, color="#5F5E5A")
 for y0, y1, label in [(107.5, 91.5, "Round 1"), (89.0, 70.0, "Rounds\n2–3"), (64.0, 51.5, "forecasts\n(rounds\n1–6)"),
                       (47.5, 31.0, "Round 6"), (28.5, 13.0, "local")]:
@@ -145,8 +145,8 @@ ax.text(53, 37.0, "main model (3.36M) and GARCH(p,q) design picked on validation
 arrow(30, 39.2, 30, 28.5); arrow(75, 39.2, 75, 28.5)
 box(8, 52, 28.5, 7.0, "gpt", "demo.ipynb", "trained 3.36M on a laptop CPU vs rolling GARCH(1,1)\n(demo/gpt_base_3.36M.pt)", gap=2.0)
 box(55, 98, 28.5, 7.0, "eval", "report/ · ../Submission/", "make_figures_r6.py → figures_r6/; P4v4_report.pdf;\nP4_final_report.pdf", gap=2.0)
-box(8, 52, 18.5, 5.0, "gpt", "4_architecture · 5_train_base · 6_base_model", "single-size originals, unchanged",
-    kept=True, done=False, size=9.5, gap=1.9)
-box(55, 98, 18.5, 5.0, "data", "from_gpu/round1 … round6", "results copied back from the class GPU", size=9.5, gap=1.9)
+box(8, 52, 18.5, 5.0, "gpt", "src/", "modules: tokenizer, tiny_model, garch_*, evaluate, …",
+    done=False, size=9.5, gap=1.9)
+box(55, 98, 18.5, 5.0, "data", "from_gpu/final/", "outputs, diagnostics, executed notebooks from the class GPU", size=9.5, gap=1.9)
 fig.savefig("project_structure_final.png", dpi=170, bbox_inches="tight", facecolor="white")
 print("wrote end_to_end_flow_final.png, project_structure_final.png")

@@ -20,11 +20,11 @@ tokenizer:                      # 1b
   n_vol: 8                      # volatility-level tokens: reserved in the vocabulary, unused
   vol_days: 5
 
-model:                          # 1c (width and blocks are chosen in step 4)
+model:                          # 1c (width and blocks: architectures, step 4b)
   context: 512
   dropout: 0.1
 
-train:                          # 5, also used by every run in 2 and 3
+train:                          # 5b, also used by every run in 2 and 3
   batch: 64
   warmup: 200
   schedule: cosine              # cosine | wsd
@@ -55,14 +55,10 @@ scaling:                        # 3
   data_fracs: [0.125, 0.25, 0.5, 1.0]
   max_steps: 8000
 
-architecture:                   # 4
-  target_N: auto                # auto = best_size from our fitted constants, or a number
-  shape: 64                     # width / blocks
-
 architectures:                  # 4b-6b: three base models, one per size (all shape 64)
   sizes: [{width: 64, blocks: 1}, {width: 256, blocks: 4}, {width: 384, blocks: 6}]   # 99K fit · 3.36M · 10.9M best seen
 
-base:                           # 5
+base:                           # 5b
   max_steps: 20000
 
 forecast:

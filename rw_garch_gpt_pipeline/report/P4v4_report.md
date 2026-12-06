@@ -2,7 +2,7 @@
 
 **Team members:** Neel, Ziqi, Alex
 
-Project 4 · Advanced Simulation Methods · working report · last update: 2026-12-06 (after GPU round 6: rolling GARCHs only, design picked on validation; 3.36M is the main GPT). The version before rounds 4–6 is in `report/archive_round3/`. This report covers the GARCH(1,1), GARCH(p,q) and from-scratch GPT parts; the Chronos parts of the brief are covered in a teammate's section.
+Project 4 · Advanced Simulation Methods · working report · last update: 2026-12-06 (after GPU round 6: rolling GARCHs only, design picked on validation; 3.36M is the main GPT). This report covers the GARCH(1,1), GARCH(p,q) and from-scratch GPT parts; the Chronos parts of the brief are covered in a teammate's section.
 
 **Short answer (test 2016-01 → 2026-09, 132,349 industry-days).** Our main GPT (3.36M learned numbers, trained from scratch on ≤ 2010 returns) forecasts volatility better than the brief's GARCH(1,1)-t refit monthly on a rolling window: QLIKE 1.4% lower, Diebold–Mariano −5.32 (p < 0.001), better in 31 of 49 industries and worse in none. On the whole distribution (CRPS) it ties GARCH (+0.28%, p 0.15). No model predicts direction (hit rates 0.50–0.53). Before choosing 3.36M we trained and scored two other sizes, 99K and 10.9M: 10.9M is level with 3.36M, 99K is worse.
 
@@ -32,7 +32,7 @@ Project 4 · Advanced Simulation Methods · working report · last update: 2026-
 - **Removed (round 6):** the GARCHs fitted once on ≤ 2010 (`1d_garch11`, `garch_model.py`). Only rolling GARCHs remain.
 - **Removed:** step 7 (SFT / chain of thought). It is not required by the brief.
 - **Main model:** 3.36M (lowest validation loss of the three sizes). 99K and 10.9M stay in every table as the size comparison behind that choice.
-- Training and scoring ran on the class GPU in rounds; results are in `from_gpu/roundN/`, the local `outputs/` is never overwritten.
+- Training and scoring ran on the class GPU in rounds; the final results are in `from_gpu/final/` and `outputs/`.
 
 ## 2. Pipeline
 | Notebook | Does | GPU round |
@@ -49,7 +49,7 @@ Project 4 · Advanced Simulation Methods · working report · last update: 2026-
 | `8_final` | final table, DM tests, σ vs \|r\| | 6 |
 | `demo` | live demo of the 3.36M GPT on a CPU | local |
 
-Settings are in `config.yaml`; each step's choices go to `outputs/choices.json` (`garch_pq`, `peaks`, `vocab_size`, `scaling`, `architectures`, `bases`), which later steps read. The single-size notebooks `4_architecture`, `5_train_base`, `6_base_model` are kept but not used.
+Settings are in `config.yaml`; each step's choices go to `outputs/choices.json` (`garch_pq`, `peaks`, `vocab_size`, `scaling`, `architectures`, `bases`), which later steps read.
 
 ## 3. Settings
 - **Tokenizer:** one token per day. The return is divided by the industry's scale (mean |r| on ≤ 2010) and placed in one of V − 10 equal bins over ±15 scale units (V = 256, chosen in step 3). Returns get U(−0.005, 0.005)% noise first, because they are published rounded to 0.01%. Ten ids are special (`<missing>`, `<forecast>`, 8 volatility levels); after SFT was dropped only `<missing>` is used.
@@ -188,7 +188,7 @@ Test period 2016-01 → 2026-09, the same 132,349 industry-days for every model.
 - **Leftover clustering: GARCH is better here.** Refit monthly, GARCH leaves clustering in 6% of industries against 12–14% for the two larger GPTs. (Against the fit-once GARCHs the GPT had looked better, 24–29%.)
 - **Direction is not predictable.** Every hit rate is 0.50–0.53, as expected from the near-zero autocorrelation of returns (§4).
 
-**Diagnostics** (computed on the GPU from the saved test forecasts, `from_gpu/round6/diagnostics/`).
+**Diagnostics** (computed on the GPU from the saved test forecasts, `from_gpu/final/diagnostics/`).
 
 ![Figure 8. Share of test returns inside each model's 90% and 95% intervals; dashed: nominal level.](figures_r6/fig07_coverage.png){full}
 
@@ -210,14 +210,16 @@ Test period 2016-01 → 2026-09, the same 132,349 industry-days for every model.
 ## 11. GPU runs
 Class GPU, project `~/neel-p4v4`.
 
-| Round | Steps | Run time | Results |
-|---|---|---|---|
-| 1 | 1, 2, 3 | 34 s, 6 s, 48 min | `from_gpu/round1/` |
-| 2 | 1d, 4b, 5b | 30 s, 6 s, 9 min | `from_gpu/round2_3/` |
-| 3 | 6b | 4 min | `from_gpu/round2_3/` |
-| 4 | 1e (rolling GARCH(1,1)) | 51 s | `from_gpu/round4/` |
-| 5 | 1f (rolling GARCH(p,q)) | 65 s | `from_gpu/round5/` |
-| 6 | 1g, 6b, 8_final, diagnostics | 9 min, 20 s, 11 s | `from_gpu/round6/` |
+| Round | Steps | Run time |
+|---|---|---|
+| 1 | 1, 2, 3 | 34 s, 6 s, 48 min |
+| 2 | 1d, 4b, 5b | 30 s, 6 s, 9 min |
+| 3 | 6b | 4 min |
+| 4 | 1e (rolling GARCH(1,1)) | 51 s |
+| 5 | 1f (rolling GARCH(p,q)) | 65 s |
+| 6 | 1g, 6b, 8_final, diagnostics | 9 min, 20 s, 11 s |
+
+The final result of every step is in `from_gpu/final/` (`outputs/`, `diagnostics/`, and the executed notebook of each step in `notebooks/`).
 
 Model files (`.pt`) and forecast files (`.parquet`) stay on the GPU machine, except the 3.36M checkpoint copied to `demo/` for the demo.
 
@@ -231,8 +233,6 @@ Model files (`.pt`) and forecast files (`.parquet`) stay on the GPU machine, exc
 | What | Where (in `P4v4/`) |
 |---|---|
 | This report | `report/P4v4_report.md`, `.pdf`; figures `report/figures_r6/` (`report/make_figures_r6.py`) |
-| Earlier version | `report/archive_round3/` |
-| Size decision for the team | `SIZE_DECISION.md`, `.pdf` |
 | Settings | `config.yaml` |
-| GPU results | `from_gpu/round1/` … `from_gpu/round6/` |
+| GPU results | `from_gpu/final/` |
 | Demo | `notebooks/demo.ipynb`, `demo/gpt_base_3.36M.pt` |
