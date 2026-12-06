@@ -9,9 +9,9 @@ A small GPT trained from scratch on daily industry returns, built step by step f
 |---|---|---|---|
 | `0_setup` | install + download public Chronos | – | once per environment |
 | `1_data` | 1a data, 1b tokenization, 1c embeddings + model | no | GARCH BIC search 1–2 h, done once (or copy `garch_orders.csv` from P4v1/P4v2 into `outputs/1_data/`) |
-| `1d_garch11` | plain GARCH(1,1)-t for all industries: fit, validation + test forecasts, head-to-head with GARCH(p,q) | no | seconds; needs `1_data` first |
-| `1e_garch11_rolling` | the brief's GARCH(1,1)-t: refit monthly on a rolling 10-year window, test forecasts, every model scored against it | no | ~2 min on 8 cores; needs `1d_garch11` and `6b_base_models` first |
-| `1f_garch_pq_rolling` | GARCH(p,q)-t with each industry's BIC order, refit monthly on the same rolling window; every model scored | no | a few min on 8 cores; needs `1_data` and `1e_garch11_rolling` first |
+| `1e_garch11_rolling` | the brief's GARCH(1,1)-t: refit monthly on a rolling 10-year window, test forecasts, scored against RW | no | ~2 min on 8 cores; needs `1_data` first |
+| `1f_garch_pq_rolling` | GARCH(p,q)-t with each industry's ≤2010 BIC order, refit monthly on the same rolling window; test forecasts | no | a few min on 8 cores; needs `1_data` and `1e_garch11_rolling` first |
+| `1g_garch_q_rolling` | GARCH(1,q)-t, q by BIC on each month's window; validation (2011–15) picks it or 1f as the GARCH(p,q) (`garch_pq` in `choices.json`); test forecasts | no | ~70k fits, ~10–30 min on 8 cores; needs `1e` and `1f` first |
 | `2_step_sizes` | learning-rate sweep | yes | 8 short runs |
 | `3_scaling_laws` | vocabulary, N × D grid, our Chinchilla fit | yes | 3 + 20 runs |
 | `4_architecture` | width, blocks, heads for N | no | |
@@ -19,7 +19,7 @@ A small GPT trained from scratch on daily industry returns, built step by step f
 | `6_base_model` | base model vs RW, GARCH, public Chronos | yes | |
 | `4b_architectures` | three sizes from `architectures.sizes` (99K, 3.36M, 10.9M) | no | used instead of 4–6 in run 2 |
 | `5b_train_bases` | one base model per size, `5b_train_base/base_<name>` | yes | finished runs are skipped |
-| `6b_base_models` | all three as `gpt_base_<name>` vs RW, GARCH, public Chronos | yes | Chronos computed once |
+| `6b_base_models` | all three as `gpt_base_<name>` vs RW, rolling GARCH(1,1), the picked GARCH(p,q), public Chronos | yes | Chronos computed once; needs `1g` first |
 | `8_final` | all models, DM tests, σ vs \|r\| | no | |
 
 - **Stopping rule:** each training run in steps 2, 3 and 5 stops where validation loss is 12% above training loss, then trains 50% more steps for its plot (`outputs/<step>/<run>/losses.png`). The kept model (`best.pt`) is the lowest-validation checkpoint. Settings are under `train:` in `config.yaml`.

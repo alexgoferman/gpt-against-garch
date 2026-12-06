@@ -6,7 +6,7 @@ from .data import load_returns
 from .utils import out_path
 
 
-def run(cfg, split, step_dir, models=None, refs=("garch", "rw")):
+def run(cfg, split, step_dir, models=None, refs=("garch11_rolling", "rw")):
     """refs: the models every other model is tested against (Diebold-Mariano)."""
     ev = cfg["evaluation"]
     files = sorted(out_path(cfg, "forecasts", split, "x").parent.glob("*.parquet"))

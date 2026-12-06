@@ -83,6 +83,7 @@ garch:
   simple_order: [1, 1]          # 1d: the plain GARCH(1,1)-t, same order for every industry, compared with all models
   rolling:                      # 1e: the brief's GARCH(1,1)-t, refit monthly; each fit uses only days before its month
     window: 2520                # returns per fit (10 years), so test-period fits slide into 2011+
+    search: {p: [1], q: [1, 2, 3, 4, 5, 6, 7]}   # 1g: orders fitted on each month's window, lowest BIC kept
 
 vol_clustering:
   max_lag: 50

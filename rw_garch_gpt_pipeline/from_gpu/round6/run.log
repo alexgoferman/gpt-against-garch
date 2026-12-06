@@ -1,0 +1,266 @@
+=== 1g_garch_q_rolling started Sun Dec  6 19:47:27 UTC 2026
+Input Notebook:  1g_garch_q_rolling.ipynb
+Output Notebook: 1g_garch_q_rolling_run.ipynb
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+Executing notebook with kernel: neel-p4v4
+Executing Cell 1---------------------------------------
+Ending Cell 1------------------------------------------
+Executing Cell 2---------------------------------------
+window: 2520 returns per fit; search: {'p': [1], 'q': [1, 2, 3, 4, 5, 6, 7]}
+
+Ending Cell 2------------------------------------------
+Executing Cell 3---------------------------------------
+Ending Cell 3------------------------------------------
+Executing Cell 4---------------------------------------
+garch11_rolling: 2,940 fits, converged 100.0%, last month's kept 0
+
+garch_rolling: 2,940 fits, converged 100.0%, last month's kept 0
+
+garch_q_rolling: 2,940 fits, converged 100.0%, last month's kept 0
+
+Ending Cell 4------------------------------------------
+Executing Cell 5---------------------------------------
+Ending Cell 5------------------------------------------
+Executing Cell 6---------------------------------------
+val: 61,642 forecasts, 1258 days, models ['garch11_rolling', 'garch_q_rolling', 'garch_rolling', 'rw']
+
+
+Scores (lower CRPS/QLIKE better; Cov90/95 target 0.90/0.95; LB_z2_reject = leftover clustering):
+                   CRPS   Cov90   Cov95   QLIKE  HitRate  LB_z2_reject
+garch11_rolling  0.7016  0.9030  0.9517  1.3126   0.5335        0.4490
+garch_q_rolling  0.7016  0.9030  0.9517  1.3126   0.5335        0.4490
+garch_rolling    0.7016  0.9029  0.9517  1.3122   0.5335        0.4694
+rw               0.7161  0.9006  0.9409  1.4493      NaN        1.0000
+
+Diebold-Mariano (stat<0: model better than reference):
+          model              vs metric  DM_stat  p_value  a_better  a_worse
+garch_q_rolling garch11_rolling   CRPS      NaN      NaN    0.0000   0.0000
+  garch_rolling garch11_rolling   CRPS  -0.5534   0.5800    0.0612   0.0000
+             rw garch11_rolling   CRPS   5.2515   0.0000    0.0000   1.0000
+garch_q_rolling garch11_rolling  QLIKE      NaN      NaN    0.0000   0.0000
+  garch_rolling garch11_rolling  QLIKE  -1.6555   0.0978    0.0612   0.0000
+             rw garch11_rolling  QLIKE   3.0607   0.0022    0.0000   0.9184
+garch11_rolling   garch_rolling   CRPS   0.5534   0.5800    0.0000   0.0612
+garch_q_rolling   garch_rolling   CRPS   0.5534   0.5800    0.0000   0.0612
+             rw   garch_rolling   CRPS   5.2524   0.0000    0.0000   1.0000
+garch11_rolling   garch_rolling  QLIKE   1.6555   0.0978    0.0000   0.0612
+garch_q_rolling   garch_rolling  QLIKE   1.6555   0.0978    0.0000   0.0612
+             rw   garch_rolling  QLIKE   3.0718   0.0021    0.0000   0.9388
+garch11_rolling              rw   CRPS  -5.2515   0.0000    1.0000   0.0000
+garch_q_rolling              rw   CRPS  -5.2515   0.0000    1.0000   0.0000
+  garch_rolling              rw   CRPS  -5.2524   0.0000    1.0000   0.0000
+garch11_rolling              rw  QLIKE  -3.0607   0.0022    0.9184   0.0000
+garch_q_rolling              rw  QLIKE  -3.0607   0.0022    0.9184   0.0000
+  garch_rolling              rw  QLIKE  -3.0718   0.0021    0.9388   0.0000
+GARCH(p,q) used from here on: garch_rolling
+
+Ending Cell 6------------------------------------------
+Executing Cell 7---------------------------------------
+Ending Cell 7------------------------------------------
+Executing Cell 8---------------------------------------
+6,321 fits, converged 100.0%, last month's kept 0
+
+test: 132,349 forecasts, 2701 days, models ['garch11_rolling', 'garch_q_rolling', 'garch_rolling', 'rw']
+
+
+Scores (lower CRPS/QLIKE better; Cov90/95 target 0.90/0.95; LB_z2_reject = leftover clustering):
+                   CRPS   Cov90   Cov95   QLIKE  HitRate  LB_z2_reject
+garch11_rolling  0.8060  0.8953  0.9461  1.5905   0.5285        0.0612
+garch_q_rolling  0.8060  0.8953  0.9461  1.5905   0.5285        0.0612
+garch_rolling    0.8060  0.8955  0.9460  1.5901   0.5286        0.0612
+rw               0.8263  0.9049  0.9394  1.7896      NaN        1.0000
+
+Diebold-Mariano (stat<0: model better than reference):
+          model              vs metric  DM_stat  p_value  a_better  a_worse
+garch_q_rolling garch11_rolling   CRPS   1.5111   0.1308    0.0000   0.0000
+  garch_rolling garch11_rolling   CRPS  -0.5497   0.5826    0.0000   0.0000
+             rw garch11_rolling   CRPS   5.3921   0.0000    0.0000   1.0000
+garch_q_rolling garch11_rolling  QLIKE   0.4146   0.6784    0.0000   0.0000
+  garch_rolling garch11_rolling  QLIKE  -0.7891   0.4301    0.0204   0.0204
+             rw garch11_rolling  QLIKE   2.8217   0.0048    0.0000   0.9592
+garch11_rolling   garch_rolling   CRPS   0.5497   0.5826    0.0000   0.0000
+garch_q_rolling   garch_rolling   CRPS   0.7055   0.4805    0.0000   0.0000
+             rw   garch_rolling   CRPS   5.4157   0.0000    0.0000   1.0000
+garch11_rolling   garch_rolling  QLIKE   0.7891   0.4301    0.0204   0.0204
+garch_q_rolling   garch_rolling  QLIKE   0.8331   0.4048    0.0204   0.0204
+             rw   garch_rolling  QLIKE   2.8301   0.0047    0.0000   0.9592
+garch11_rolling              rw   CRPS  -5.3921   0.0000    1.0000   0.0000
+garch_q_rolling              rw   CRPS  -5.3902   0.0000    1.0000   0.0000
+  garch_rolling              rw   CRPS  -5.4157   0.0000    1.0000   0.0000
+garch11_rolling              rw  QLIKE  -2.8217   0.0048    0.9592   0.0000
+garch_q_rolling              rw  QLIKE  -2.8211   0.0048    0.9592   0.0000
+  garch_rolling              rw  QLIKE  -2.8301   0.0047    0.9592   0.0000
+
+Ending Cell 8------------------------------------------
+Executing Cell 9---------------------------------------
+Ending Cell 9------------------------------------------
+Executing Cell 10--------------------------------------
+<Figure size 1000x400 with 1 Axes>
+q         1     2
+month            
+2011   1.00  0.00
+2012   1.00  0.00
+2013   1.00  0.00
+2014   1.00  0.00
+2015   1.00  0.00
+2016   1.00  0.00
+2017   1.00  0.00
+2018   0.98  0.02
+2019   0.99  0.01
+2020   1.00  0.00
+2021   1.00  0.00
+2022   1.00  0.00
+2023   1.00  0.00
+2024   1.00  0.00
+2025   0.97  0.03
+2026   0.97  0.03
+Ending Cell 10-----------------------------------------
+=== 1g_garch_q_rolling finished Sun Dec  6 19:56:32 UTC 2026
+=== 6b_base_models started Sun Dec  6 19:56:32 UTC 2026
+Input Notebook:  6b_base_models.ipynb
+Output Notebook: 6b_base_models_run.ipynb
+/opt/course-env/lib/python3.12/site-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.
+  _validate(nbdict, ref, version, version_minor, relax_add_props)
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+Executing notebook with kernel: neel-p4v4
+Executing Cell 1---------------------------------------
+Ending Cell 1------------------------------------------
+Executing Cell 2---------------------------------------
+Running on cuda
+
+Ending Cell 2------------------------------------------
+Executing Cell 3---------------------------------------
+Ending Cell 3------------------------------------------
+Executing Cell 4---------------------------------------
+test: 132,349 forecasts, 2701 days, models ['chronos_mini_public', 'chronos_tiny_public', 'garch11_rolling', 'garch_rolling', 'gpt_base_10.9M', 'gpt_base_3.36M', 'gpt_base_99K', 'rw']
+
+
+Scores (lower CRPS/QLIKE better; Cov90/95 target 0.90/0.95; LB_z2_reject = leftover clustering):
+                       CRPS   Cov90   Cov95   QLIKE  HitRate  LB_z2_reject
+chronos_mini_public  0.8157  0.8976  0.9429  1.6210   0.5102        0.8571
+chronos_tiny_public  0.8188  0.9111  0.9515  1.6245   0.5091        0.8367
+garch11_rolling      0.8060  0.8953  0.9461  1.5905   0.5285        0.0612
+garch_rolling        0.8060  0.8955  0.9460  1.5901   0.5286        0.0612
+gpt_base_10.9M       0.8053  0.9068  0.9515  1.5686   0.5151        0.1429
+gpt_base_3.36M       0.8082  0.9022  0.9509  1.5686   0.4967        0.1224
+gpt_base_99K         0.8085  0.9009  0.9495  1.5737   0.5038        0.3265
+rw                   0.8263  0.9049  0.9394  1.7896      NaN        1.0000
+
+Diebold-Mariano (stat<0: model better than reference):
+              model              vs metric  DM_stat  p_value  a_better  a_worse
+chronos_mini_public garch11_rolling   CRPS   4.6115   0.0000    0.0000   0.9592
+chronos_tiny_public garch11_rolling   CRPS   5.6065   0.0000    0.0000   1.0000
+      garch_rolling garch11_rolling   CRPS  -0.5497   0.5826    0.0000   0.0000
+     gpt_base_10.9M garch11_rolling   CRPS  -0.7291   0.4659    0.0816   0.0816
+     gpt_base_3.36M garch11_rolling   CRPS   1.4460   0.1482    0.0000   0.1224
+       gpt_base_99K garch11_rolling   CRPS   2.6939   0.0071    0.0000   0.3265
+                 rw garch11_rolling   CRPS   5.3921   0.0000    0.0000   1.0000
+chronos_mini_public garch11_rolling  QLIKE   2.5219   0.0117    0.0000   0.4694
+chronos_tiny_public garch11_rolling  QLIKE   3.3685   0.0008    0.0000   0.6531
+      garch_rolling garch11_rolling  QLIKE  -0.7891   0.4301    0.0204   0.0204
+     gpt_base_10.9M garch11_rolling  QLIKE  -4.9075   0.0000    0.5510   0.0000
+     gpt_base_3.36M garch11_rolling  QLIKE  -5.3206   0.0000    0.6327   0.0000
+       gpt_base_99K garch11_rolling  QLIKE  -3.7731   0.0002    0.4286   0.0000
+                 rw garch11_rolling  QLIKE   2.8217   0.0048    0.0000   0.9592
+chronos_mini_public   garch_rolling   CRPS   4.6453   0.0000    0.0000   0.9592
+chronos_tiny_public   garch_rolling   CRPS   5.6406   0.0000    0.0000   1.0000
+    garch11_rolling   garch_rolling   CRPS   0.5497   0.5826    0.0000   0.0000
+     gpt_base_10.9M   garch_rolling   CRPS  -0.6989   0.4846    0.1020   0.0408
+     gpt_base_3.36M   garch_rolling   CRPS   1.4593   0.1445    0.0000   0.1429
+       gpt_base_99K   garch_rolling   CRPS   2.7295   0.0063    0.0000   0.3265
+                 rw   garch_rolling   CRPS   5.4157   0.0000    0.0000   1.0000
+chronos_mini_public   garch_rolling  QLIKE   2.5571   0.0106    0.0000   0.5306
+chronos_tiny_public   garch_rolling  QLIKE   3.4212   0.0006    0.0000   0.6939
+    garch11_rolling   garch_rolling  QLIKE   0.7891   0.4301    0.0204   0.0204
+     gpt_base_10.9M   garch_rolling  QLIKE  -4.7904   0.0000    0.5102   0.0000
+     gpt_base_3.36M   garch_rolling  QLIKE  -5.1809   0.0000    0.5714   0.0000
+       gpt_base_99K   garch_rolling  QLIKE  -3.7677   0.0002    0.4490   0.0000
+                 rw   garch_rolling  QLIKE   2.8301   0.0047    0.0000   0.9592
+chronos_mini_public              rw   CRPS  -4.7023   0.0000    0.8163   0.0000
+chronos_tiny_public              rw   CRPS  -3.4299   0.0006    0.6531   0.0000
+    garch11_rolling              rw   CRPS  -5.3921   0.0000    1.0000   0.0000
+      garch_rolling              rw   CRPS  -5.4157   0.0000    1.0000   0.0000
+     gpt_base_10.9M              rw   CRPS  -4.8254   0.0000    1.0000   0.0000
+     gpt_base_3.36M              rw   CRPS  -4.0578   0.0000    0.9592   0.0000
+       gpt_base_99K              rw   CRPS  -4.8092   0.0000    0.9796   0.0000
+chronos_mini_public              rw  QLIKE  -2.7287   0.0064    0.8980   0.0000
+chronos_tiny_public              rw  QLIKE  -2.6286   0.0086    0.8776   0.0000
+    garch11_rolling              rw  QLIKE  -2.8217   0.0048    0.9592   0.0000
+      garch_rolling              rw  QLIKE  -2.8301   0.0047    0.9592   0.0000
+     gpt_base_10.9M              rw  QLIKE  -3.0598   0.0022    1.0000   0.0000
+     gpt_base_3.36M              rw  QLIKE  -3.0951   0.0020    0.9592   0.0000
+       gpt_base_99K              rw  QLIKE  -3.1342   0.0017    0.9592   0.0000
+
+Ending Cell 4------------------------------------------
+=== 6b_base_models finished Sun Dec  6 19:56:52 UTC 2026
+=== 8_final started Sun Dec  6 19:56:52 UTC 2026
+Input Notebook:  8_final.ipynb
+Output Notebook: 8_final_run.ipynb
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+Executing notebook with kernel: neel-p4v4
+Executing Cell 1---------------------------------------
+Ending Cell 1------------------------------------------
+Executing Cell 2---------------------------------------
+Running on cuda
+
+test: 132,349 forecasts, 2701 days, models ['chronos_mini_public', 'chronos_tiny_public', 'garch11_rolling', 'garch_rolling', 'gpt_base_10.9M', 'gpt_base_3.36M', 'gpt_base_99K', 'rw']
+
+
+Scores (lower CRPS/QLIKE better; Cov90/95 target 0.90/0.95; LB_z2_reject = leftover clustering):
+                       CRPS   Cov90   Cov95   QLIKE  HitRate  LB_z2_reject
+chronos_mini_public  0.8157  0.8976  0.9429  1.6210   0.5102        0.8571
+chronos_tiny_public  0.8188  0.9111  0.9515  1.6245   0.5091        0.8367
+garch11_rolling      0.8060  0.8953  0.9461  1.5905   0.5285        0.0612
+garch_rolling        0.8060  0.8955  0.9460  1.5901   0.5286        0.0612
+gpt_base_10.9M       0.8053  0.9068  0.9515  1.5686   0.5151        0.1429
+gpt_base_3.36M       0.8082  0.9022  0.9509  1.5686   0.4967        0.1224
+gpt_base_99K         0.8085  0.9009  0.9495  1.5737   0.5038        0.3265
+rw                   0.8263  0.9049  0.9394  1.7896      NaN        1.0000
+
+Diebold-Mariano (stat<0: model better than reference):
+              model              vs metric  DM_stat  p_value  a_better  a_worse
+chronos_mini_public garch11_rolling   CRPS   4.6115   0.0000    0.0000   0.9592
+chronos_tiny_public garch11_rolling   CRPS   5.6065   0.0000    0.0000   1.0000
+      garch_rolling garch11_rolling   CRPS  -0.5497   0.5826    0.0000   0.0000
+     gpt_base_10.9M garch11_rolling   CRPS  -0.7291   0.4659    0.0816   0.0816
+     gpt_base_3.36M garch11_rolling   CRPS   1.4460   0.1482    0.0000   0.1224
+       gpt_base_99K garch11_rolling   CRPS   2.6939   0.0071    0.0000   0.3265
+                 rw garch11_rolling   CRPS   5.3921   0.0000    0.0000   1.0000
+chronos_mini_public garch11_rolling  QLIKE   2.5219   0.0117    0.0000   0.4694
+chronos_tiny_public garch11_rolling  QLIKE   3.3685   0.0008    0.0000   0.6531
+      garch_rolling garch11_rolling  QLIKE  -0.7891   0.4301    0.0204   0.0204
+     gpt_base_10.9M garch11_rolling  QLIKE  -4.9075   0.0000    0.5510   0.0000
+     gpt_base_3.36M garch11_rolling  QLIKE  -5.3206   0.0000    0.6327   0.0000
+       gpt_base_99K garch11_rolling  QLIKE  -3.7731   0.0002    0.4286   0.0000
+                 rw garch11_rolling  QLIKE   2.8217   0.0048    0.0000   0.9592
+chronos_mini_public   garch_rolling   CRPS   4.6453   0.0000    0.0000   0.9592
+chronos_tiny_public   garch_rolling   CRPS   5.6406   0.0000    0.0000   1.0000
+    garch11_rolling   garch_rolling   CRPS   0.5497   0.5826    0.0000   0.0000
+     gpt_base_10.9M   garch_rolling   CRPS  -0.6989   0.4846    0.1020   0.0408
+     gpt_base_3.36M   garch_rolling   CRPS   1.4593   0.1445    0.0000   0.1429
+       gpt_base_99K   garch_rolling   CRPS   2.7295   0.0063    0.0000   0.3265
+                 rw   garch_rolling   CRPS   5.4157   0.0000    0.0000   1.0000
+chronos_mini_public   garch_rolling  QLIKE   2.5571   0.0106    0.0000   0.5306
+chronos_tiny_public   garch_rolling  QLIKE   3.4212   0.0006    0.0000   0.6939
+    garch11_rolling   garch_rolling  QLIKE   0.7891   0.4301    0.0204   0.0204
+     gpt_base_10.9M   garch_rolling  QLIKE  -4.7904   0.0000    0.5102   0.0000
+     gpt_base_3.36M   garch_rolling  QLIKE  -5.1809   0.0000    0.5714   0.0000
+       gpt_base_99K   garch_rolling  QLIKE  -3.7677   0.0002    0.4490   0.0000
+                 rw   garch_rolling  QLIKE   2.8301   0.0047    0.0000   0.9592
+chronos_mini_public              rw   CRPS  -4.7023   0.0000    0.8163   0.0000
+chronos_tiny_public              rw   CRPS  -3.4299   0.0006    0.6531   0.0000
+    garch11_rolling              rw   CRPS  -5.3921   0.0000    1.0000   0.0000
+      garch_rolling              rw   CRPS  -5.4157   0.0000    1.0000   0.0000
+     gpt_base_10.9M              rw   CRPS  -4.8254   0.0000    1.0000   0.0000
+     gpt_base_3.36M              rw   CRPS  -4.0578   0.0000    0.9592   0.0000
+       gpt_base_99K              rw   CRPS  -4.8092   0.0000    0.9796   0.0000
+chronos_mini_public              rw  QLIKE  -2.7287   0.0064    0.8980   0.0000
+chronos_tiny_public              rw  QLIKE  -2.6286   0.0086    0.8776   0.0000
+    garch11_rolling              rw  QLIKE  -2.8217   0.0048    0.9592   0.0000
+      garch_rolling              rw  QLIKE  -2.8301   0.0047    0.9592   0.0000
+     gpt_base_10.9M              rw  QLIKE  -3.0598   0.0022    1.0000   0.0000
+     gpt_base_3.36M              rw  QLIKE  -3.0951   0.0020    0.9592   0.0000
+       gpt_base_99K              rw  QLIKE  -3.1342   0.0017    0.9592   0.0000
+
+Ending Cell 2------------------------------------------
+=== 8_final finished Sun Dec  6 19:57:03 UTC 2026
