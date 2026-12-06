@@ -352,6 +352,3 @@ gpt-against-garch/
 - GARCH (Bollerslev, 1986)
 - Comparing Predictive Accuracy (Diebold and Mariano, 1995)
 
-## 13. Contributors
-
-*To be completed.*
