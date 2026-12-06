@@ -11,6 +11,7 @@ A small GPT trained from scratch on daily industry returns, built step by step f
 | `1_data` | 1a data, 1b tokenization, 1c embeddings + model | no | GARCH BIC search 1–2 h, done once (or copy `garch_orders.csv` from P4v1/P4v2 into `outputs/1_data/`) |
 | `1d_garch11` | plain GARCH(1,1)-t for all industries: fit, validation + test forecasts, head-to-head with GARCH(p,q) | no | seconds; needs `1_data` first |
 | `1e_garch11_rolling` | the brief's GARCH(1,1)-t: refit monthly on a rolling 10-year window, test forecasts, every model scored against it | no | ~2 min on 8 cores; needs `1d_garch11` and `6b_base_models` first |
+| `1f_garch_pq_rolling` | GARCH(p,q)-t with each industry's BIC order, refit monthly on the same rolling window; every model scored | no | a few min on 8 cores; needs `1_data` and `1e_garch11_rolling` first |
 | `2_step_sizes` | learning-rate sweep | yes | 8 short runs |
 | `3_scaling_laws` | vocabulary, N × D grid, our Chinchilla fit | yes | 3 + 20 runs |
 | `4_architecture` | width, blocks, heads for N | no | |
