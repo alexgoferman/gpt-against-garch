@@ -5,8 +5,8 @@ token would break that. Instead a return is divided by its industry's scale (mea
 and put into one of many equal-width bins.
 
     id 0             <missing>    a day with no return
-    id 1             <forecast>   marks "answer now" in fine-tuning (step 7)
-    ids 2 .. 2+K-1   <vol0> ...   volatility levels, the "worked step" in step 7
+    id 1             <forecast>   reserved (was for fine-tuning), unused
+    ids 2 .. 2+K-1   <vol0> ...   volatility levels: reserved, unused
     the rest         one id per bin
 """
 import numpy as np
@@ -56,7 +56,7 @@ class ReturnTokenizer:
         return out * self.scales[list(series)].to_numpy()[:, None]
 
     def vol_tokens(self, df, vol_days=5):
-        """The worked step: volatility level of days t .. t+vol_days-1, as an id (industries x days)."""
+        """Volatility level of days t .. t+vol_days-1, as an id (industries x days)."""
         vol = (df.abs() / self.scales[df.columns]).rolling(vol_days).mean().shift(-(vol_days - 1)).to_numpy().T
         ids = 2 + np.searchsorted(self.vol_edges, vol)
         ids[np.isnan(vol)] = MISSING

@@ -17,7 +17,7 @@ tokenizer:                      # 1b
   limit: 15.0                   # bins span +-limit x industry scale
   dequantize: 0.01              # returns are rounded to 0.01%: add U(-0.005, 0.005) before tokenizing (0 = off)
   dequantize_seed: 0
-  n_vol: 8                      # volatility levels (the worked step in 7b)
+  n_vol: 8                      # volatility-level tokens: reserved in the vocabulary, unused
   vol_days: 5
 
 model:                          # 1c (width and blocks are chosen in step 4)
@@ -64,15 +64,6 @@ architectures:                  # 4b-6b: three base models, one per size (all sh
 
 base:                           # 5
   max_steps: 20000
-
-sft:                            # 7
-  first_day: "1991-01-01"       # answer days 1991-2010 for training
-  peak: 1.0e-4                  # 10x below typical pretraining peaks (class used 100x for a 0.5B model)
-  warmup: 50
-  epochs: 1                     # one pass, as in class
-  batch: 64
-  every: 250
-  val_stride: 5                 # held-out: every 5th day of 2011-15
 
 forecast:
   batch: 64                     # contexts per forward pass; attention memory grows with batch x 512^2 (fits a 15 GB T4)

@@ -20,7 +20,6 @@ A small GPT trained from scratch on daily industry returns, built step by step f
 | `4b_architectures` | three sizes from `architectures.sizes` (99K, 3.36M, 10.9M) | no | used instead of 4–6 in run 2 |
 | `5b_train_bases` | one base model per size, `5b_train_base/base_<name>` | yes | finished runs are skipped |
 | `6b_base_models` | all three as `gpt_base_<name>` vs RW, GARCH, public Chronos | yes | Chronos computed once |
-| `7_sft_and_cot` | SFT: answers only vs worked (volatility level first) | yes | |
 | `8_final` | all models, DM tests, σ vs \|r\| | no | |
 
 - **Stopping rule:** each training run in steps 2, 3 and 5 stops where validation loss is 12% above training loss, then trains 50% more steps for its plot (`outputs/<step>/<run>/losses.png`). The kept model (`best.pt`) is the lowest-validation checkpoint. Settings are under `train:` in `config.yaml`.
@@ -37,8 +36,8 @@ A small GPT trained from scratch on daily industry returns, built step by step f
 ## Layout
 ```
 config.yaml           all settings, grouped by step
-src/                  tokenizer, tiny_model, batches, step_sizes, scaling_laws, train_base, sft, forecast,
+src/                  tokenizer, tiny_model, batches, step_sizes, scaling_laws, train_base, forecast,
                       public_chronos, evaluate, metrics, stats_tests, garch_*, random_walk, vol_clustering, data
-notebooks/            0_setup … 8_final
+notebooks/            0_setup … 6b, 8_final (no step 7: fine-tuning was dropped)
 outputs/              one folder per step + forecasts/ + choices.json
 ```

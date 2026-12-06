@@ -19,12 +19,10 @@ Every part is taken from the class folder `neellm/` and rewritten for daily retu
 | 5 Train with Adam | `5_train_base` | `03_transformers/train_gpu.py` | AdamW (0.9, 0.95, wd 0.1), warmup + cosine to peak/10, clipping, bf16, checkpoint/continue, `losses.csv`, `samples.txt` (20-day paths), early stopping. Checks: sampled paths; embeddings of neighbouring bins | `batches.py`, `train_base.py` |
 | 6 Base model | `6_base_model` | `1_base_to_chat` §1 (base continues text) | Base GPT as a 1-day forecaster (exact quantiles from next-token probabilities) vs RW, GARCH, public Chronos tiny/mini (pretrained by others) | `forecast.py`, `public_chronos.py`, `evaluate.py` |
 | 4b–6b Three base models | `4b_architectures`, `5b_train_bases`, `6b_base_models` | as 4–6 | Run 2: the fit's size (99K) and the two tied best sizes (3.36M, 10.9M), each trained, forecast and scored as `gpt_base_<name>`. Sizes in `architectures.sizes` | same modules |
-| 7 SFT + CoT | `7_sft_and_cot` | `1_base_to_chat` §5–6, `2_sft_and_cot` | Template `[past days] <forecast> answer`; labels IGNORE except the answer. **Answers only:** tomorrow's token. **Worked:** `<vol k>` (next-5-day volatility level), then tomorrow. Small peak, one pass, 1991–2010. The worked forecast mixes over the 8 levels | `sft.py`, `forecast.py` |
-| 7c GRPO | (later) | `3_grpo` | Planned: a 90% interval for tomorrow (LOW, HIGH tokens), reward = −interval score, 8 samples per context, group-normalized advantage | — |
-| 8 Final | `8_final` | — | All models: CRPS, Cov90/95, QLIKE, hit rate, leftover clustering, DM tests, σ vs \|r\| plot | `evaluate.py` |
+| 8 Final | `8_final` | — | All models (step 7, fine-tuning, was dropped: not required by the brief): CRPS, Cov90/95, QLIKE, hit rate, leftover clustering, DM tests, σ vs \|r\| plot | `evaluate.py` |
 
 ## Choices passed between steps
-Each step writes to `outputs/choices.json`: `peaks` (2), `vocab_size` and `scaling` (3), `architecture` (4), `base` (5), `sft` (7). Later notebooks read them. Edit the file to override a choice.
+Each step writes to `outputs/choices.json`: `peaks` (2), `vocab_size` and `scaling` (3), `architecture` (4), `base` (5). Later notebooks read them. Edit the file to override a choice.
 
 ## Changes after run 1 (2026-11-29)
 - **Dequantization:** returns are rounded to 0.01%. Before tokenizing, each return gets U(−0.005, 0.005)% noise (`tokenizer.dequantize`). Without it, bins narrower than the rounding stay empty and the vocabulary comparison favoured V = 4096 unfairly. Scales, volatility levels and scoring use the published returns.
@@ -39,4 +37,3 @@ Each step writes to `outputs/choices.json`: `peaks` (2), `vocab_size` and `scali
 - **Scaling-law constants are fitted on our runs:** the notes say web-text constants don't carry over.
 - **Width can go below 64 in the grid:** with ~1M training tokens, D/20 ≈ 50K learned numbers.
 - **`choose_architecture` compares sizes on a log scale,** which suits small N.
-- **SFT peak 1e-4:** about 10× below pretraining (the class used 100× for a 0.5B pretrained model; ours is tiny and from scratch).
