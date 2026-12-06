@@ -59,6 +59,9 @@ architecture:                   # 4
   target_N: auto                # auto = best_size from our fitted constants, or a number
   shape: 64                     # width / blocks
 
+architectures:                  # 4b-6b: three base models, one per size (all shape 64)
+  sizes: [{width: 64, blocks: 1}, {width: 256, blocks: 4}, {width: 384, blocks: 6}]   # 99K fit · 3.36M · 10.9M best seen
+
 base:                           # 5
   max_steps: 20000
 

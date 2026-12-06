@@ -15,6 +15,9 @@ A small GPT trained from scratch on daily industry returns, built step by step f
 | `4_architecture` | width, blocks, heads for N | no | |
 | `5_train_base` | base model with AdamW | yes | continues from `checkpoint.pt` if stopped |
 | `6_base_model` | base model vs RW, GARCH, public Chronos | yes | |
+| `4b_architectures` | three sizes from `architectures.sizes` (99K, 3.36M, 10.9M) | no | used instead of 4–6 in run 2 |
+| `5b_train_bases` | one base model per size, `5b_train_base/base_<name>` | yes | finished runs are skipped |
+| `6b_base_models` | all three as `gpt_base_<name>` vs RW, GARCH, public Chronos | yes | Chronos computed once |
 | `7_sft_and_cot` | SFT: answers only vs worked (volatility level first) | yes | |
 | `8_final` | all models, DM tests, σ vs \|r\| | no | |
 

@@ -69,13 +69,32 @@ def table(rows):
     return [t, Spacer(1, 6)]
 
 
-def image(cap, path):
+def image(cap, path, full=False):
     p = (SRC.parent / path).resolve()
     if not p.exists():
         return [Paragraph(f"[Figure not found locally: {inline(path)}]", S["cap"])]
     w, h = ImageReader(str(p)).getSize()
-    scale = min(WIDTH / w, 3.6 * inch / h)
+    scale = min(WIDTH / w, (8.3 if full else 3.6) * inch / h)      # ![..](..){full}: up to a whole page
     return [KeepTogether([Image(str(p), w * scale, h * scale), Paragraph(inline(cap), S["cap"])])]
+
+
+CODE_LABEL = {"ps": "PowerShell, on your computer", "gpu": "On the GPU machine (after you are connected)"}
+
+
+def code(lang, block):
+    """A ```lang fenced block: a label, then the commands in a shaded box (long lines wrap)."""
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    if not lang:                                       # unlabelled block (e.g. a folder tree): keep its spacing
+        esc = (lambda e: lambda t: e(t).replace(" ", "&nbsp;"))(esc)
+    body = Paragraph("<br/>".join(esc(b) for b in block), ParagraphStyle(
+        "code", fontName="DVM", fontSize=8.2, leading=11, wordWrap="CJK"))
+    box = Table([[body]], colWidths=[WIDTH])
+    box.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f2f2f2")),
+                             ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#c8c8c8")),
+                             ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+    label = CODE_LABEL.get(lang, lang)
+    head = [Paragraph(label, ParagraphStyle("lab", fontName="DV-B", fontSize=7.8, textColor=ACCENT))] if label else []
+    return [KeepTogether(head + [box]), Spacer(1, 6)]
 
 
 def parse(md):
@@ -84,7 +103,12 @@ def parse(md):
     first_para_is_sub = False
     while i < len(lines):
         l = lines[i].rstrip()
-        if not l.strip():
+        if l.startswith("```"):
+            flush(); lang, block, i = l[3:].strip(), [], i + 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                block.append(lines[i].rstrip()); i += 1
+            story += code(lang, block)
+        elif not l.strip():
             flush()
         elif l.startswith("# "):
             flush(); story.append(Paragraph(inline(l[2:]), S["title"])); first_para_is_sub = True
@@ -97,8 +121,8 @@ def parse(md):
             while i < len(lines) and lines[i].startswith("|"):
                 rows.append(lines[i]); i += 1
             story += table(rows); continue
-        elif m := re.match(r"!\[(.*)\]\((.+)\)", l.strip()):
-            flush(); story += image(m[1], m[2])
+        elif m := re.match(r"!\[(.*)\]\((.+?)\)(\{full\})?$", l.strip()):
+            flush(); story += image(m[1], m[2], bool(m[3]))
         elif m := re.match(r"(\s*)(-|\d+\.)\s+(.*)", l):
             flush()
             story.append(Paragraph(inline(m[3]), S["li"], bulletText="•" if m[2] == "-" else m[2]))
