@@ -347,8 +347,29 @@ gpt-against-garch/
 
 ## 12. References
 
-- Kenneth French Data Library
-- Chronos: Learning the Language of Time Series (Ansari et al., 2024)
-- GARCH (Bollerslev, 1986)
-- Comparing Predictive Accuracy (Diebold and Mariano, 1995)
+**Data**
+- French, K. R. *Data Library: 49 Industry Portfolios (daily)*. Tuck School of Business, Dartmouth. https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html
+
+**Volatility models**
+- Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica*, 50(4), 987–1007.
+- Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics*, 31(3), 307–327.
+- Bollerslev, T. (1987). A conditionally heteroskedastic time series model for speculative prices and rates of return. *Review of Economics and Statistics*, 69(3), 542–547. (GARCH with Student-t errors)
+- Hansen, P. R., & Lunde, A. (2005). A forecast comparison of volatility models: does anything beat a GARCH(1,1)? *Journal of Applied Econometrics*, 20(7), 873–889.
+
+**Language models**
+- Noguer i Alonso, M., & Pereira Franklin, R. (2026). Pretrained time-series foundation models for financial return forecasting. arXiv:2606.27100. (Benchmarks Chronos, TimesFM, Moirai and others on five large U.S. stocks against a random walk; the related study named in the project brief.)
+- Ansari, A. F., et al. (2024). Chronos: Learning the language of time series. *Transactions on Machine Learning Research*. arXiv:2403.07815. Code: https://github.com/amazon-science/chronos-forecasting
+- Raffel, C., et al. (2020). Exploring the limits of transfer learning with a unified text-to-text transformer. *Journal of Machine Learning Research*, 21(140), 1–67. (T5, the Chronos backbone)
+- Vaswani, A., et al. (2017). Attention is all you need. *Advances in Neural Information Processing Systems*, 30.
+- Hoffmann, J., et al. (2022). Training compute-optimal large language models. *Advances in Neural Information Processing Systems*, 35. arXiv:2203.15556. (scaling-law fit for the GPT)
+
+**Evaluation**
+- Gneiting, T., & Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), 359–378. (CRPS)
+- Patton, A. J. (2011). Volatility forecast comparison using imperfect volatility proxies. *Journal of Econometrics*, 160(1), 246–256. (QLIKE)
+- Diebold, F. X., & Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13(3), 253–263.
+- Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. *Econometrica*, 55(3), 703–708.
+- Ljung, G. M., & Box, G. E. P. (1978). On a measure of lack of fit in time series models. *Biometrika*, 65(2), 297–303.
+
+**Software**
+- Sheppard, K. *arch: ARCH models in Python* (version 8.0.0). https://github.com/bashtage/arch
 
