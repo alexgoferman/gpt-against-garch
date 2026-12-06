@@ -1,0 +1,75 @@
+{
+  "peaks": [
+    {
+      "N": 148416,
+      "peak": 0.001
+    },
+    {
+      "N": 3552768,
+      "peak": 0.0003
+    }
+  ],
+  "vocab_size": 256,
+  "scaling": {
+    "constants": {
+      "E": 3.660161119628476,
+      "A": 0.9413999946972965,
+      "B": 0.9669301423131821,
+      "alpha": 0.4301238807436509,
+      "beta": 0.2571995501312308
+    },
+    "D": 1029321.0,
+    "best_size": 12231.83876680508,
+    "rule_D_over_20": 51466.05,
+    "best_N_seen": 10942464,
+    "N_min": 37344,
+    "N_max": 10942464
+  },
+  "architectures": {
+    "99K": {
+      "vocabulary_size": 256,
+      "width": 64,
+      "blocks": 1,
+      "heads": 1,
+      "context": 512,
+      "dropout": 0.1,
+      "N_count": 65536,
+      "N_built": 99264
+    },
+    "3.36M": {
+      "vocabulary_size": 256,
+      "width": 256,
+      "blocks": 4,
+      "heads": 4,
+      "context": 512,
+      "dropout": 0.1,
+      "N_count": 3211264,
+      "N_built": 3356160
+    },
+    "10.9M": {
+      "vocabulary_size": 256,
+      "width": 384,
+      "blocks": 6,
+      "heads": 6,
+      "context": 512,
+      "dropout": 0.1,
+      "N_count": 10715136,
+      "N_built": 10942464
+    }
+  },
+  "bases": {
+    "99K": {
+      "checkpoint": "5b_train_base/base_99K/best.pt",
+      "peak": 0.0010000000000000002
+    },
+    "3.36M": {
+      "checkpoint": "5b_train_base/base_3.36M/best.pt",
+      "peak": 0.0003065458212879451
+    },
+    "10.9M": {
+      "checkpoint": "5b_train_base/base_10.9M/best.pt",
+      "peak": 0.0003000000000000001
+    }
+  },
+  "garch_pq": "garch_rolling"
+}

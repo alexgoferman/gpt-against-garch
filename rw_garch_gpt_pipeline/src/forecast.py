@@ -1,15 +1,12 @@
 """Rolling 1-day forecasts with exact mean, sigma and quantiles from the model's next-token probabilities.
 
-mode "base":   the base model continues the series      [last C days]                  -> next day
-mode "answer": SFT, answers only                        [last C-1 days, <forecast>]    -> next day
-mode "worked": SFT, worked step first                   [last C-2 days, <forecast>]    -> <vol k>, then next day
-               P(r) = sum_k P(vol k) * P(r | vol k): exact, one extra pass per level.
+mode "base": the base model continues the series [last C days] -> next day (the only mode).
 """
 import numpy as np
 import torch
 
 from .forecast_format import LEVELS, make_table
-from .tokenizer import FORECAST, MISSING
+from .tokenizer import MISSING
 
 
 def target_rows(df, lo, hi):
@@ -44,21 +41,10 @@ def _last_probs(model, x, keep):
 @torch.no_grad()
 def bin_probs(model, ctx, tok, mode):
     """ctx: (n, C) token ids. Returns (n, n_bins) probabilities of tomorrow's bin."""
-    C, fb, n = model.settings["context"], tok.first_bin, len(ctx)
-    bins = slice(fb, tok.vocabulary_size)
-    mark = torch.full((n, 1), FORECAST, device=ctx.device)
+    assert mode == "base", mode
+    C, bins = model.settings["context"], slice(tok.first_bin, tok.vocabulary_size)
     with torch.autocast(ctx.device.type, dtype=torch.bfloat16, enabled=ctx.device.type == "cuda"):
-        if mode == "base":
-            return _last_probs(model, ctx[:, -C:], bins)
-        if mode == "answer":
-            return _last_probs(model, torch.cat([ctx[:, -(C - 1):], mark], 1), bins)
-        head = torch.cat([ctx[:, -(C - 2):], mark], 1)               # worked: first the volatility level
-        p_vol = _last_probs(model, head, slice(2, fb))
-        out = 0
-        for k in range(tok.n_vol):
-            vol = torch.full((n, 1), 2 + k, device=ctx.device)
-            out = out + p_vol[:, k:k + 1] * _last_probs(model, torch.cat([head, vol], 1), bins)
-        return out
+        return _last_probs(model, ctx[:, -C:], bins)
 
 
 def forecast(model, tok, ids, df, lo, hi, mode, batch, device):

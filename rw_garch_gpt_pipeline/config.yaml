@@ -1,4 +1,4 @@
-# P4v4 settings (run 2: steps 1-2 on Colab, 3+ locally). Each step's choices are saved to outputs/choices.json and read by later steps.
+# P4v4 settings (final: rounds 1-6 on the class GPU). Each step's choices are saved to outputs/choices.json and read by later steps.
 
 paths:
   data_csv: dataset/49_Industry_Portfolios_daily_CSV/49_Industry_Portfolios_Daily.csv
@@ -17,14 +17,14 @@ tokenizer:                      # 1b
   limit: 15.0                   # bins span +-limit x industry scale
   dequantize: 0.01              # returns are rounded to 0.01%: add U(-0.005, 0.005) before tokenizing (0 = off)
   dequantize_seed: 0
-  n_vol: 8                      # volatility levels (the worked step in 7b)
+  n_vol: 8                      # volatility-level tokens: reserved in the vocabulary, unused
   vol_days: 5
 
-model:                          # 1c (width and blocks are chosen in step 4)
+model:                          # 1c (width and blocks: architectures, step 4b)
   context: 512
   dropout: 0.1
 
-train:                          # 5, also used by every run in 2 and 3
+train:                          # 5b, also used by every run in 2 and 3
   batch: 64
   warmup: 200
   schedule: cosine              # cosine | wsd
@@ -55,21 +55,11 @@ scaling:                        # 3
   data_fracs: [0.125, 0.25, 0.5, 1.0]
   max_steps: 8000
 
-architecture:                   # 4
-  target_N: auto                # auto = best_size from our fitted constants, or a number
-  shape: 64                     # width / blocks
+architectures:                  # 4b-6b: three base models, one per size (all shape 64)
+  sizes: [{width: 64, blocks: 1}, {width: 256, blocks: 4}, {width: 384, blocks: 6}]   # 99K fit · 3.36M · 10.9M best seen
 
-base:                           # 5
+base:                           # 5b
   max_steps: 20000
-
-sft:                            # 7
-  first_day: "1991-01-01"       # answer days 1991-2010 for training
-  peak: 1.0e-4                  # 10x below typical pretraining peaks (class used 100x for a 0.5B model)
-  warmup: 50
-  epochs: 1                     # one pass, as in class
-  batch: 64
-  every: 250
-  val_stride: 5                 # held-out: every 5th day of 2011-15
 
 forecast:
   batch: 64                     # contexts per forward pass; attention memory grows with batch x 512^2 (fits a 15 GB T4)
@@ -86,6 +76,10 @@ garch:
   dist: t
   mean: Constant
   n_jobs: -1
+  simple_order: [1, 1]          # 1e: GARCH(1,1)-t, same order for every industry (the brief's benchmark)
+  rolling:                      # 1e: the brief's GARCH(1,1)-t, refit monthly; each fit uses only days before its month
+    window: 2520                # returns per fit (10 years), so test-period fits slide into 2011+
+    search: {p: [1], q: [1, 2, 3, 4, 5, 6, 7]}   # 1g: orders fitted on each month's window, lowest BIC kept
 
 vol_clustering:
   max_lag: 50

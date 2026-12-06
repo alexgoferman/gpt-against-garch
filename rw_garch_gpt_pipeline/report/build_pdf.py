@@ -1,6 +1,6 @@
-"""Build progress_report.pdf from progress_report.md.
+"""Build the study guide PDF from its markdown (a copy of P4v4/report/build_pdf.py; headings kept with what follows).
 Supports: # / ## / ### headings, paragraphs, - and 1. lists, | tables |, ![caption](image), **bold**, `code`.
-Usage: python report/build_pdf.py [input.md] [output.pdf]"""
+Usage (from study/): python build_study_pdf.py P4v4_study_guide.md P4v4_study_guide.pdf"""
 import re
 import sys
 from pathlib import Path
@@ -31,8 +31,8 @@ ACCENT = colors.HexColor("#1f4e79")
 S = {
     "title": ParagraphStyle("title", fontName="DV-B", fontSize=18, leading=22, textColor=ACCENT, spaceAfter=4),
     "sub": ParagraphStyle("sub", fontName="DV-I", fontSize=9.5, textColor=colors.grey, spaceAfter=10),
-    "h2": ParagraphStyle("h2", fontName="DV-B", fontSize=12.5, leading=16, textColor=ACCENT, spaceBefore=10, spaceAfter=4),
-    "h3": ParagraphStyle("h3", fontName="DV-B", fontSize=10.5, leading=14, spaceBefore=6, spaceAfter=3),
+    "h2": ParagraphStyle("h2", fontName="DV-B", fontSize=12.5, leading=16, textColor=ACCENT, spaceBefore=10, spaceAfter=4, keepWithNext=1),
+    "h3": ParagraphStyle("h3", fontName="DV-B", fontSize=10.5, leading=14, spaceBefore=6, spaceAfter=3, keepWithNext=1),
     "body": ParagraphStyle("body", fontName="DV", fontSize=9.5, leading=13, spaceAfter=5),
     "li": ParagraphStyle("li", fontName="DV", fontSize=9.5, leading=13, leftIndent=14, bulletIndent=3, spaceAfter=2),
     "cell": ParagraphStyle("cell", fontName="DV", fontSize=8.3, leading=10.5),
@@ -66,16 +66,35 @@ def table(rows):
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
     ]))
-    return [t, Spacer(1, 6)]
+    return [KeepTogether([t]) if len(cells) <= 10 else t, Spacer(1, 6)]   # short tables never split over pages
 
 
-def image(cap, path):
+def image(cap, path, full=False):
     p = (SRC.parent / path).resolve()
     if not p.exists():
         return [Paragraph(f"[Figure not found locally: {inline(path)}]", S["cap"])]
     w, h = ImageReader(str(p)).getSize()
-    scale = min(WIDTH / w, 3.6 * inch / h)
+    scale = min(WIDTH / w, (8.3 if full else 3.6) * inch / h)      # ![..](..){full}: up to a whole page
     return [KeepTogether([Image(str(p), w * scale, h * scale), Paragraph(inline(cap), S["cap"])])]
+
+
+CODE_LABEL = {"ps": "PowerShell, on your computer", "gpu": "On the GPU machine (after you are connected)"}
+
+
+def code(lang, block):
+    """A ```lang fenced block: a label, then the commands in a shaded box (long lines wrap)."""
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    if not lang:                                       # unlabelled block (e.g. a folder tree): keep its spacing
+        esc = (lambda e: lambda t: e(t).replace(" ", "&nbsp;"))(esc)
+    body = Paragraph("<br/>".join(esc(b) for b in block), ParagraphStyle(
+        "code", fontName="DVM", fontSize=8.2, leading=11, wordWrap="CJK"))
+    box = Table([[body]], colWidths=[WIDTH])
+    box.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f2f2f2")),
+                             ("BOX", (0, 0), (-1, -1), 0.4, colors.HexColor("#c8c8c8")),
+                             ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+    label = CODE_LABEL.get(lang, lang)
+    head = [Paragraph(label, ParagraphStyle("lab", fontName="DV-B", fontSize=7.8, textColor=ACCENT))] if label else []
+    return [KeepTogether(head + [box]), Spacer(1, 6)]
 
 
 def parse(md):
@@ -84,7 +103,12 @@ def parse(md):
     first_para_is_sub = False
     while i < len(lines):
         l = lines[i].rstrip()
-        if not l.strip():
+        if l.startswith("```"):
+            flush(); lang, block, i = l[3:].strip(), [], i + 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                block.append(lines[i].rstrip()); i += 1
+            story += code(lang, block)
+        elif not l.strip():
             flush()
         elif l.startswith("# "):
             flush(); story.append(Paragraph(inline(l[2:]), S["title"])); first_para_is_sub = True
@@ -97,8 +121,8 @@ def parse(md):
             while i < len(lines) and lines[i].startswith("|"):
                 rows.append(lines[i]); i += 1
             story += table(rows); continue
-        elif m := re.match(r"!\[(.*)\]\((.+)\)", l.strip()):
-            flush(); story += image(m[1], m[2])
+        elif m := re.match(r"!\[(.*)\]\((.+?)\)(\{full\})?$", l.strip()):
+            flush(); story += image(m[1], m[2], bool(m[3]))
         elif m := re.match(r"(\s*)(-|\d+\.)\s+(.*)", l):
             flush()
             story.append(Paragraph(inline(m[3]), S["li"], bulletText="•" if m[2] == "-" else m[2]))
@@ -108,7 +132,17 @@ def parse(md):
             para.append(l.strip())
         i += 1
     flush()
-    return story
+    return glue(story)
+
+
+def glue(story):
+    """Keep a heading on the same page as a following figure/code box (keepWithNext skips KeepTogether)."""
+    out = []
+    for f in story:
+        while isinstance(f, KeepTogether) and out and getattr(out[-1], "style", None) in (S["h2"], S["h3"]):
+            f = KeepTogether([out.pop()] + f._content)
+        out.append(f)
+    return out
 
 
 MD = SRC.read_text(encoding="utf-8")

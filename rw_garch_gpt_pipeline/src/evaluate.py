@@ -6,7 +6,8 @@ from .data import load_returns
 from .utils import out_path
 
 
-def run(cfg, split, step_dir, models=None):
+def run(cfg, split, step_dir, models=None, refs=("garch11_rolling", "rw")):
+    """refs: the models every other model is tested against (Diebold-Mariano)."""
     ev = cfg["evaluation"]
     files = sorted(out_path(cfg, "forecasts", split, "x").parent.glob("*.parquet"))
     fcs = {p.stem: forecast_format.load(p) for p in files if models is None or p.stem in models}
@@ -23,7 +24,7 @@ def run(cfg, split, step_dir, models=None):
     table = metrics.summary(loss)
     table["LB_z2_reject"] = {m: (vol_clustering.residual_clustering(y, fc) < 0.05).mean() for m, fc in fcs.items()}
     dm = pd.concat([stats_tests.dm_table(loss, metric, ref)
-                    for ref in ("garch", "rw") if ref in loss for metric in ("CRPS", "QLIKE")])
+                    for ref in refs if ref in loss for metric in ("CRPS", "QLIKE")])
 
     table.to_csv(out_path(cfg, step_dir, f"{split}_scores.csv"))
     dm.to_csv(out_path(cfg, step_dir, f"{split}_dm_tests.csv"), index=False)

@@ -46,7 +46,7 @@ class TinyModel(nn.Module):
         positions = torch.arange(ids.shape[1], device=ids.device)
         grid = self.token_table(ids) + self.position_table(positions)  # embeddings: token + position
         grid = self.blocks(grid)
-        if last:                                                       # forecasting / SFT score only the last positions
+        if last:                                                       # forecasting scores only the last positions
             grid = grid[:, -last:]
         return self.output(self.final_norm(grid))                      # one score per token, per position
 
