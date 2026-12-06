@@ -44,54 +44,54 @@ Chronos fine-tuning uses 1970–2010 of the training period.
 ### 4.1 Random Walk
 For industry $j$ on day $t$, zero mean and the standard deviation of the previous 252 trading days (at least 126 valid returns; the target day excluded):
 
-```math
+$$
 r_{t,j} \mid \mathcal{F}_{t-1} \sim \mathcal{N}\!\left(0,\ \hat\sigma_{t,j}^2\right),
 \qquad
 \hat\sigma_{t,j} = \operatorname{sd}\left(r_{t-252,j}, \dots, r_{t-1,j}\right).
-```
+$$
 
 `rw_garch_gpt_pipeline/src/random_walk.py` implements the same rule and gives identical $\hat\sigma$.
 
 ### 4.2 GARCH-t
-GARCH(1,1) is the $p = q = 1$ case of GARCH($p,q$). For each industry, with Student-$t$ shocks scaled to unit variance:
+GARCH(1,1) is the $p = q = 1$ case of GARCH($p,q$). For each industry, with Student t shocks scaled to unit variance:
 
-```math
+$$
 r_t = \mu + \varepsilon_t, \qquad \varepsilon_t = \sigma_t z_t, \qquad z_t \sim t_\nu \text{ (unit variance)},
 \qquad
 \sigma_t^2 = \omega + \alpha\, \varepsilon_{t-1}^2 + \beta\, \sigma_{t-1}^2 .
-```
+$$
 
 The forecast for day $t$ uses returns up to $t-1$ only; its quantiles are $\mu + \sigma_t\, q_\alpha(t_\nu)\sqrt{(\nu-2)/\nu}$.
 
 - **GARCH(1,1)-t (required):** per industry, Student-t errors, refit monthly on a rolling window.
-- **GARCH(p,q)-t (extra):** order $(p, q) \in \{1, \dots, 7\}^2$ by BIC on ≤ 2010 ($p = 1$, $q = 1$–$7$; $q = 1$ for only 3 industries); fitted once, then filtered forward. Shows whether one lagged variance is enough.
+- **GARCH(p,q)-t (extra):** order $(p, q) \in \{1, \dots, 7\}^2$ by BIC on ≤ 2010 ($p = 1$ everywhere, $q$ from 1 to 7; $q = 1$ for only 3 industries); fitted once, then filtered forward. Shows whether one lagged variance is enough.
 
 ### 4.3 Chronos (zero-shot and fine-tuned)
 - Model: `amazon/chronos-t5-mini` (20M parameters); `chronos-t5-tiny` (8M) as an extra. Context: the past $C = 512$ days.
 - **Tokens:** each context is divided by its mean absolute value, and each scaled value becomes one of 4,094 equal bins on $[-15, 15]$ (plus 2 special tokens, 4,096 in all):
 
-  ```math
-  s = \frac{1}{C}\sum_{i=1}^{C} \lvert x_i \rvert, \qquad \tilde x_i = \frac{x_i}{s}, \qquad
-  \text{token}(\tilde x_i) = k \ \text{ if } \ \tilde x_i \in \left[b_{k-1}, b_k\right), \quad b_k = -15 + \frac{30\,k}{4094}.
-  ```
-- **Forecasts:** exact, from the next-token probabilities $p_k$ over the bins with centres $c_k$ (no sampling, no top-$k$ cutoff):
+$$
+s = \frac{1}{C}\sum_{i=1}^{C} \lvert x_i \rvert, \qquad \tilde x_i = \frac{x_i}{s}, \qquad
+\text{token}(\tilde x_i) = k \ \text{ if } \ \tilde x_i \in \left[b_{k-1}, b_k\right), \quad b_k = -15 + \frac{30\,k}{4094}.
+$$
+- **Forecasts:** exact, from the next-token probabilities $p_k$ over the bins with centres $c_k$ (no sampling, no top-k cutoff):
 
-  ```math
-  \hat\mu = s\sum_k p_k c_k, \qquad
-  \hat\sigma^2 = s^2\sum_k p_k c_k^2 - \hat\mu^2, \qquad
-  \hat q_\alpha = s\, c_{k^*}, \quad k^* = \min\Big\{k : \sum_{i \le k} p_i \ge \alpha\Big\}, \quad \alpha \in \{0.01, \dots, 0.99\}.
-  ```
+$$
+\hat\mu = s\sum_k p_k c_k, \qquad
+\hat\sigma^2 = s^2\sum_k p_k c_k^2 - \hat\mu^2, \qquad
+\hat q_\alpha = s\, c_{k^*}, \quad k^* = \min\Big\{k : \sum_{i \le k} p_i \ge \alpha\Big\}, \quad \alpha \in \{0.01, \dots, 0.99\}.
+$$
 
   `chronos/src/chronos_exact.py` runs the public models and the fine-tuned checkpoint (`--model`). It is the same method as `rw_garch_gpt_pipeline/src/public_chronos.py` (notebook 6); the two give identical output.
 - **Fine-tuning (on Jetstream2):** the pretraining objective, cross-entropy of the $H = 8$ label tokens and the end token given the context:
 
-  ```math
-  \mathcal{L}(\theta) = -\frac{1}{N}\sum_{\text{windows}}\ \sum_{h=1}^{H+1} \log p_\theta\!\left(y_h \mid z_{1:C},\, y_{1:h-1}\right).
-  ```
+$$
+\mathcal{L}(\theta) = -\frac{1}{N}\sum_{\text{windows}}\ \sum_{h=1}^{H+1} \log p_\theta\!\left(y_h \mid z_{1:C},\, y_{1:h-1}\right).
+$$
 
   Start from the `chronos-t5-mini` weights; train on 1970–2010 value-weighted returns with Amazon's `train.py`; learning rates 1e-5 / 3e-5 / 1e-4 × 5,000 steps, a checkpoint every 1,000 steps. Validation loss keeps falling (no overfitting; `chronos/results/loss_by_checkpoint_jetstream2.csv`).
 - **Checkpoint selection:** exact-method CRPS on the full validation period for all 15 checkpoints (`val_exact_jetstream2.csv`). Chosen: lr 1e-4, step 4000 (69.85 bp; zero-shot 70.88 bp). The top seven are within 0.22 bp, so the exact step matters little; lr 1e-4 is best throughout. An earlier development run also picked lr 1e-4 (step 2000; 80.63 bp on the test period).
-- **Sampling, development runs:** the development runs used 100 sampled draws per forecast (`chronos/src/chronos_zero_shot.py`). Chronos's default $k = 50$ in top-$k$ sampling made those forecasts about 10× too narrow (90% intervals covered 16–27%); `top_k = 1000` fixed it. The exact method needs no `top_k` and has no sampling error. Development results: `chronos/notebooks/chronos_results.ipynb` (sections 1–6) and `chronos/results/`.
+- **Sampling, development runs:** the development runs used 100 sampled draws per forecast (`chronos/src/chronos_zero_shot.py`). Chronos's default top-k sampling with $k = 50$ made those forecasts about 10× too narrow (90% intervals covered 16–27%); `top_k = 1000` fixed it. The exact method needs no `top_k` and has no sampling error. Development results: `chronos/notebooks/chronos_results.ipynb` (sections 1–6) and `chronos/results/`.
 
 Steps and commands: `guides_and_architecture/chronos_guide.md`.
 
@@ -113,11 +113,11 @@ For a forecast distribution $F$ with quantiles $\hat q_\alpha$, mean $\hat\mu$ a
 
 - **CRPS**, from the 99 quantiles (the same rule for every model):
 
-  ```math
-  \operatorname{CRPS}(F, r) = \int_{-\infty}^{\infty}\big(F(x) - \mathbb{1}\{x \ge r\}\big)^2 dx
-  \;\approx\; \frac{2}{99}\sum_{\alpha} \rho_\alpha\big(r - \hat q_\alpha\big),
-  \qquad \rho_\alpha(u) = \max\big(\alpha u,\ (\alpha - 1)\,u\big).
-  ```
+$$
+\operatorname{CRPS}(F, r) = \int_{-\infty}^{\infty}\big(F(x) - \mathbb{1}\{x \ge r\}\big)^2 dx
+\;\approx\; \frac{2}{99}\sum_{\alpha} \rho_\alpha\big(r - \hat q_\alpha\big),
+\qquad \rho_\alpha(u) = \max\big(\alpha u,\ (\alpha - 1)\,u\big).
+$$
 
 - **Coverage** of the 90% and 95% intervals: the share of days with $\hat q_{0.05} \le r \le \hat q_{0.95}$ (and $\hat q_{0.025}$, $\hat q_{0.975}$).
 - **QLIKE**, a volatility loss: $\ \operatorname{QLIKE} = r^2/\hat\sigma^2 + \log \hat\sigma^2$.
@@ -125,14 +125,14 @@ For a forecast distribution $F$ with quantiles $\hat q_\alpha$, mean $\hat\mu$ a
 - **Leftover volatility clustering:** Ljung–Box test on the squared standardized residuals $\big((r - \hat\mu)/\hat\sigma\big)^2$.
 - **Diebold–Mariano**, each model $A$ against GARCH and the random walk $B$, pooled over the 49 industries each day ($L$ = CRPS or QLIKE, $n$ test days):
 
-  ```math
-  d_t = \frac{1}{49}\sum_{j=1}^{49}\left(L^{A}_{t,j} - L^{B}_{t,j}\right), \qquad
-  \operatorname{DM} = \frac{\bar d}{\sqrt{\hat\sigma^2_{\mathrm{NW}}/n}},
-  \qquad
-  \hat\sigma^2_{\mathrm{NW}} = \hat\gamma_0 + 2\sum_{k=1}^{K}\Big(1 - \frac{k}{K+1}\Big)\hat\gamma_k ,
-  ```
+$$
+d_t = \frac{1}{49}\sum_{j=1}^{49}\left(L^{A}_{t,j} - L^{B}_{t,j}\right), \qquad
+\operatorname{DM} = \frac{\bar d}{\sqrt{\hat\sigma^2_{\mathrm{NW}}/n}},
+\qquad
+\hat\sigma^2_{\mathrm{NW}} = \hat\gamma_0 + 2\sum_{k=1}^{K}\Big(1 - \frac{k}{K+1}\Big)\hat\gamma_k ,
+$$
 
-  with $\hat\gamma_k$ the lag-$k$ autocovariance of $d_t$ and $K = \lfloor 4\,(n/100)^{2/9} \rfloor$; $\operatorname{DM} < 0$ means $A$ is better. Also per industry.
+  with $\hat\gamma_k$ the autocovariance of $d_t$ at lag $k$ and $K = \lfloor 4\,(n/100)^{2/9} \rfloor$; $\operatorname{DM} < 0$ means $A$ is better. Also per industry.
 - Predicted $\hat\sigma$ against realized $|r|$ through 2020.
 
 Run by `rw_garch_gpt_pipeline/notebooks/8_final`, or `evaluation/score_tables.py` for any set of forecast tables.
@@ -171,9 +171,9 @@ Sections 7.3–7.6 come from `evaluation/results_analysis.ipynb`, which scores e
 ### 7.4 Performance Across Volatility Regimes
 Days are sorted into terciles of the market volatility over the previous 21 days, known before the day:
 
-```math
+$$
 v_t = \frac{1}{21}\sum_{k=1}^{21}\ \frac{1}{49}\sum_{j=1}^{49}\left\lvert r_{t-k,\,j}\right\rvert .
-```
+$$
 
 | CRPS (bp) | Calm | Normal | Turbulent |
 |---|---|---|---|
