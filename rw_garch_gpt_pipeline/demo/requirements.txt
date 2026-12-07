@@ -1,0 +1,14 @@
+# Demo page only (demo/app.py), e.g. on Streamlit Community Cloud with Python 3.12.
+# CPU-only torch from PyTorch's wheel page: PyPI's Linux torch pulls in the CUDA libraries (about 2 GB).
+--find-links https://download.pytorch.org/whl/torch/
+torch==2.13.0+cpu
+streamlit==1.65.0
+plotly==5.24.1
+numpy==2.4.6
+pandas==3.0.6
+scipy==1.17.1
+arch==8.0.0
+joblib==1.6.0
+matplotlib==3.10.8
+pyyaml==6.0.3
+lxml==6.1.1

@@ -1,0 +1,14 @@
+# Read by Streamlit from the app's own folder (also on Streamlit Community Cloud)
+[theme]
+base = "light"                 # light only, whatever the viewer's browser setting
+primaryColor = "#1b2a6b"       # navy: selected tags, focus rings
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f3f3"
+textColor = "#111111"
+font = "serif"
+
+[client]
+toolbarMode = "viewer"         # no developer menu for visitors
+
+[browser]
+gatherUsageStats = false
