@@ -173,14 +173,17 @@ Run by `evaluation/score_tables.py` for any set of forecast tables (and `rw_garc
 - **The GPT's main model was chosen before the test** (7.2). On the test period the 10.9M model, nearly tied on validation, is better than 3.36M (80.53 against 80.82 bp, DM p = 0.005); we report both and keep 3.36M as the main model.
 - Earlier development runs (sampled Chronos forecasts, other scoring) are in `chronos/results/` and `chronos/notebooks/chronos_results.ipynb`; they are not used here.
 
-### 7.2 GPT Model Size
-Three base GPTs were trained with the same data, vocabulary (256) and context (512 days). The main model is chosen on validation loss (2011–2015), fixed before any test score; all three are reported as a size comparison.
+### 7.2 Model Size and Training Tokens
+Three base GPTs were trained with the same data (1,029,321 training tokens, ≤ 2010), vocabulary (256) and context (512 days). The main model is chosen on validation loss (2011–2015), fixed before any test score; all three are reported as a size comparison. Fine-tuned Chronos is listed for comparison.
 
-| Size | Blocks × width | Validation loss | Best step | Training time (A100) | Test CRPS (bp) |
-|---|---|---|---|---|---|
-| 99K | 1 × 64 | 3.6974 | 3,000 | 93 s | 80.85 |
-| **3.36M** | **4 × 256** | **3.6847** | 1,500 | 177 s | 80.82 |
-| 10.9M | 6 × 384 | 3.6865 | 1,000 | 253 s | 80.53 |
+| Model | Parameters | Blocks × width | Validation loss | Steps to kept model | Tokens seen (kept model) | Training time (A100) | Test CRPS (bp) |
+|---|---|---|---|---|---|---|---|
+| GPT 99K | 0.1M | 1 × 64 | 3.6974 | 3,000 | 98.3M | 93 s | 80.85 |
+| **GPT 3.36M (main)** | 3.4M | **4 × 256** | **3.6847** | 1,500 | 49.2M | 177 s | 80.82 |
+| GPT 10.9M | 10.9M | 6 × 384 | 3.6865 | 1,000 | 32.8M | 253 s | 80.53 |
+| Fine-tuned Chronos mini | 20M | 4 + 4 × 384 (encoder + decoder) | 5.7546* | 4,000 | 66.7M (+ pretraining) | ≈ 460 s per learning rate | 80.50 |
+
+Tokens seen = steps × batch × tokens per window: GPT 64 × 512 per step; Chronos 32 × (512 context + 9 label tokens) per step, on 507,101 training tokens (1970–2010). Training time is the whole run: each GPT run trains 50% past its kept step to draw its loss curve; each Chronos run is 5,000 steps. *Chronos's validation loss is cross-entropy over its own 4,096-token vocabulary, so it is not comparable with the GPT's. The random walk and GARCH are not trained on tokens: each forecast uses the past 252 returns, each monthly GARCH fit the past 2,520.
 
 - **Main model: 3.36M**, the lowest validation loss; it is also the smaller of the two near-tied sizes.
 - The scaling-law fit on ≤ 2010 data points to about 12K parameters, but validation loss keeps falling up to 3.36M, and on the test period the largest model is best: with fixed data seen many times, the fit's best size does not carry over (`rw_garch_gpt_pipeline/BLUEPRINT.md`).
@@ -345,7 +348,19 @@ gpt-against-garch/
 | `8_final` | GARCH and GPT models: scores, DM tests, σ vs \|r\| plot |
 | `demo` | Trained 3.36M GPT against GARCH(1,1) for one industry and day (CPU) |
 
-## 12. References
+## 12. Use of AI Tools
+
+*Course policy:* [paste the AI policy from the syllabus here]
+
+We used an AI assistant (Claude, Anthropic) during this project, in line with the course policy:
+
+- **Code:** help writing and debugging scripts (for example the exact-quantile forecasts, the scoring script, the Jetstream2 run scripts and the figure scripts).
+- **Writing:** drafting and editing parts of this README, the notebook text and the architecture map.
+- **Running and checking:** running scoring, plotting and notebook steps on our machines, and checking that results files, tables and the text agree.
+
+We made the decisions on the research design, the models and their settings, and we reviewed the AI-assisted code, runs and text. All numbers in this repository come from code in this repository run on our data, and we are responsible for all of it.
+
+## 13. References
 
 **Data**
 - French, K. R. *Data Library: 49 Industry Portfolios (daily)*. Tuck School of Business, Dartmouth. https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html
