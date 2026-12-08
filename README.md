@@ -8,6 +8,8 @@ Can a time-series language model forecast daily returns? It should fail at the d
 
 ![Combined pipeline](guides_and_architecture/architecture.png)
 
+**Live demo:** [gpt-against-garch.streamlit.app](https://gpt-against-garch.streamlit.app/) (Streamlit, runs in the browser).
+
 **All results in one notebook:** [`final_results.ipynb`](final_results.ipynb) walks from the data through how each model was built and selected to every test score, test and figure, and ends with the answers.
 
 ## 2. Research Questions
