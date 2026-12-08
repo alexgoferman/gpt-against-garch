@@ -350,8 +350,6 @@ gpt-against-garch/
 
 ## 12. Use of AI Tools
 
-*Course policy:* [paste the AI policy from the syllabus here]
-
 We used an AI assistant (Claude, Anthropic) during this project, in line with the course policy:
 
 - **Code:** help writing and debugging scripts (for example the exact-quantile forecasts, the scoring script, the Jetstream2 run scripts and the figure scripts).
